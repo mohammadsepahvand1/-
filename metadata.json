@@ -1,0 +1,6 @@
+{
+  "name": "Kasit Stream | کاسیت استریم",
+  "description": "پلتفرم حرفه‌ای پخش هم‌زمان ویدئوی زنده در شبکه‌های اجتماعی ایرانی و خارجی — یک پخش، هزاران مخاطب",
+  "requestFramePermissions": ["camera", "microphone", "display-capture"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

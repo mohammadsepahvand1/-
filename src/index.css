@@ -1,0 +1,68 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@import "@fontsource/vazirmatn/400.css";
+@import "@fontsource/vazirmatn/500.css";
+@import "@fontsource/vazirmatn/600.css";
+@import "@fontsource/vazirmatn/700.css";
+@import "@fontsource/plus-jakarta-sans/400.css";
+@import "@fontsource/plus-jakarta-sans/600.css";
+@import "@fontsource/plus-jakarta-sans/700.css";
+@import "@fontsource/jetbrains-mono/400.css";
+@import "@fontsource/jetbrains-mono/500.css";
+
+:root {
+  --ks-bg: #F8FAFC;
+  --ks-panel: #FFFFFF;
+  --ks-panel-muted: #F1F5F9;
+  --ks-border: #E2E8F0;
+  --ks-text: #0F172A;
+  --ks-text-muted: #475569;
+  --ks-primary: #0D9488;
+  --ks-primary-contrast: #FFFFFF;
+  --ks-secondary: #0284C7;
+}
+
+.dark {
+  --ks-bg: #0B1220;
+  --ks-panel: #141F32;
+  --ks-panel-muted: #0F1829;
+  --ks-border: #23334E;
+  --ks-text: #EEF4FF;
+  --ks-text-muted: #94A3B8;
+  --ks-primary: #22C6A3;
+  --ks-primary-contrast: #06211B;
+  --ks-secondary: #38BDF8;
+}
+
+@layer base {
+  html {
+    font-family: 'Vazirmatn', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    scroll-behavior: smooth;
+  }
+
+  html[dir="ltr"] {
+    font-family: 'Plus Jakarta Sans', 'Vazirmatn', system-ui, -apple-system, sans-serif;
+  }
+
+  code, pre, .font-mono {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
