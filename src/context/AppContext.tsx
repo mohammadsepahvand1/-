@@ -26,9 +26,7 @@ interface AppContextValue {
   navigate: (path: string) => void;
   token: string | null;
   user: UserAccount | null;
-  authReady: boolean;
   setAuth: (token: string | null, user: UserAccount | null) => void;
-  refreshUser: () => Promise<void>;
   logout: () => Promise<void>;
   apiFetch: <T = unknown>(url: string, options?: RequestInit) => Promise<T>;
   toasts: ToastMessage[];
@@ -40,28 +38,6 @@ interface AppContextValue {
   setPinnedChatComment: (c: { senderName: string; message: string; platformSlug: string } | null) => void;
 }
 
-const SESSION_TOKEN_KEY = 'kasit_session_token';
-
-function readStoredToken(): string | null {
-  try {
-    return window.localStorage.getItem(SESSION_TOKEN_KEY);
-  } catch {
-    return null;
-  }
-}
-
-function writeStoredToken(token: string | null) {
-  try {
-    if (token) {
-      window.localStorage.setItem(SESSION_TOKEN_KEY, token);
-    } else {
-      window.localStorage.removeItem(SESSION_TOKEN_KEY);
-    }
-  } catch {
-    // Ignore storage quota or private mode restrictions
-  }
-}
-
 const AppContext = createContext<AppContextValue | null>(null);
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -70,9 +46,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [currency, setCurrency] = useState<CurrencyDisplay>('toman');
   const [route, setRoute] = useState<string>(() => window.location.pathname || '/');
 
-  const [token, setToken] = useState<string | null>(() => readStoredToken());
+  // Security rule: Hold bearer token strictly in React memory (never localStorage/sessionStorage)
+  const [token, setToken] = useState<string | null>(null);
   const [user, setUser] = useState<UserAccount | null>(null);
-  const [authReady, setAuthReady] = useState<boolean>(() => !readStoredToken());
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [wsConnected, setWsConnected] = useState(false);
   const [lastWsEvent, setLastWsEvent] = useState<{ event: string; payload: unknown; ts: string } | null>(null);
@@ -120,11 +96,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, []);
 
   const navigate = useCallback((path: string) => {
-    const targetPathname = path.split('?')[0] || '/';
-    if (path !== window.location.pathname + window.location.search) {
+    if (path !== window.location.pathname) {
       window.history.pushState({}, '', path);
     }
-    setRoute(targetPathname);
+    setRoute(path);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
@@ -141,56 +116,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, []);
 
   const setAuth = useCallback((nextToken: string | null, nextUser: UserAccount | null) => {
-    writeStoredToken(nextToken);
     setToken(nextToken);
     setUser(nextUser);
-    setAuthReady(true);
     if (nextUser) {
       setLangState(nextUser.preferredLanguage || 'fa');
       setCurrency(nextUser.currencyDisplay || 'toman');
     }
-  }, []);
-
-  // Hydrate persisted user session on initial load
-  useEffect(() => {
-    const initialToken = readStoredToken();
-    if (!initialToken) {
-      setAuthReady(true);
-      return;
-    }
-    let cancelled = false;
-    fetch('/api/v1/profile', {
-      headers: { Authorization: `Bearer ${initialToken}` },
-    })
-      .then(async (res) => {
-        if (!res.ok) throw new Error('Session expired');
-        return res.json();
-      })
-      .then((data) => {
-        if (cancelled) return;
-        if (data?.user) {
-          setToken(initialToken);
-          setUser(data.user as UserAccount);
-          setLangState((data.user as UserAccount).preferredLanguage || 'fa');
-          setCurrency((data.user as UserAccount).currencyDisplay || 'toman');
-        } else {
-          writeStoredToken(null);
-          setToken(null);
-          setUser(null);
-        }
-      })
-      .catch(() => {
-        if (cancelled) return;
-        writeStoredToken(null);
-        setToken(null);
-        setUser(null);
-      })
-      .finally(() => {
-        if (!cancelled) setAuthReady(true);
-      });
-    return () => {
-      cancelled = true;
-    };
   }, []);
 
   const apiFetch = useCallback(
@@ -204,11 +135,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
       const res = await fetch(url, { ...options, headers });
       const data = await res.json().catch(() => ({}));
-      if (res.status === 401 && token) {
-        writeStoredToken(null);
-        setToken(null);
-        setUser(null);
-      }
       if (!res.ok) {
         throw new Error(data.error || `Request failed (${res.status})`);
       }
@@ -216,18 +142,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     },
     [token]
   );
-
-  const refreshUser = useCallback(async () => {
-    if (!token) return;
-    try {
-      const res = await apiFetch<{ user: UserAccount }>('/api/v1/profile');
-      if (res.user) {
-        setUser(res.user);
-      }
-    } catch {
-      // ignore
-    }
-  }, [apiFetch, token]);
 
   const logout = useCallback(async () => {
     if (token) {
@@ -237,10 +151,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         // Ignore network errors on signout
       }
     }
-    writeStoredToken(null);
     setToken(null);
     setUser(null);
-    setPinnedChatComment(null);
     navigate('/');
   }, [apiFetch, navigate, token]);
 
@@ -314,9 +226,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         navigate,
         token,
         user,
-        authReady,
         setAuth,
-        refreshUser,
         logout,
         apiFetch,
         toasts,

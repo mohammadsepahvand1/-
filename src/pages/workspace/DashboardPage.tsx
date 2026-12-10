@@ -4,33 +4,27 @@ import {
   Bell,
   Calendar,
   CheckCircle2,
-  Clock,
-  Copy,
   HardDrive,
   Radio,
-  ShieldCheck,
   Video,
   Wifi,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { SUBSCRIPTION_PLANS_SEED } from '../../data/plans';
 import {
   LiveStreamSession,
   PlatformAccount,
   RecordingItem,
   ScheduledBroadcast,
-  SubscriptionPlan,
 } from '../../types/kasit';
-import { formatBytes, formatDateTime, formatDuration, formatTrialRemaining } from '../../utils/formatters';
+import { formatBytes, formatDateTime, formatDuration } from '../../utils/formatters';
 
 export const DashboardPage: React.FC = () => {
-  const { lang, t, user, apiFetch, navigate, notify, lastWsEvent, wsConnected } = useApp();
+  const { lang, t, user, apiFetch, navigate, lastWsEvent, wsConnected } = useApp();
   const [streams, setStreams] = useState<LiveStreamSession[]>([]);
   const [accounts, setAccounts] = useState<PlatformAccount[]>([]);
   const [recordings, setRecordings] = useState<RecordingItem[]>([]);
   const [schedules, setSchedules] = useState<ScheduledBroadcast[]>([]);
   const [notifications, setNotifications] = useState<Array<{ id: string; title: string; body: string; createdAt: string; read: boolean }>>([]);
-  const [plans, setPlans] = useState<SubscriptionPlan[]>(SUBSCRIPTION_PLANS_SEED);
   const [loading, setLoading] = useState(true);
   const [serverLatencyMs, setServerLatencyMs] = useState<number | null>(null);
 
@@ -38,13 +32,12 @@ export const DashboardPage: React.FC = () => {
     setLoading(true);
     try {
       const t0 = performance.now();
-      const [sRes, aRes, rRes, schRes, nRes, pRes] = await Promise.all([
+      const [sRes, aRes, rRes, schRes, nRes] = await Promise.all([
         apiFetch<{ streams: LiveStreamSession[] }>('/api/v1/streams'),
         apiFetch<{ accounts: PlatformAccount[] }>('/api/v1/platform-accounts'),
         apiFetch<{ recordings: RecordingItem[] }>('/api/v1/recordings'),
         apiFetch<{ schedules: ScheduledBroadcast[] }>('/api/v1/schedules'),
         apiFetch<{ notifications: Array<{ id: string; title: string; body: string; createdAt: string; read: boolean }> }>('/api/v1/notifications'),
-        fetch('/api/v1/subscriptions/plans').then((r) => (r.ok ? r.json() : null)),
       ]);
       setServerLatencyMs(Math.round(performance.now() - t0));
       setStreams(sRes.streams || []);
@@ -52,7 +45,6 @@ export const DashboardPage: React.FC = () => {
       setRecordings(rRes.recordings || []);
       setSchedules(schRes.schedules || []);
       setNotifications(nRes.notifications || []);
-      if (Array.isArray(pRes?.plans)) setPlans(pRes.plans);
     } catch {
       // Handled smoothly
     } finally {
@@ -71,16 +63,6 @@ export const DashboardPage: React.FC = () => {
   const totalSecondsStreamed = streams.reduce((acc, s) => acc + s.totalDurationSeconds, 0);
   const totalStorageUsed = recordings.reduce((acc, r) => acc + r.sizeBytes, 0);
   const currentLive = activeStreams[0] || null;
-  const activeLookupId = user?.effectivePlanId || user?.planId;
-  const currentPlan = plans.find((p) => p.id === activeLookupId) || plans[0];
-  const isVerified = Boolean(user?.emailVerified || user?.phoneVerified);
-  const personalUrl = user ? `${window.location.origin}/u/${user.username}` : '';
-
-  const copyPersonalUrl = async () => {
-    if (!personalUrl) return;
-    await navigator.clipboard?.writeText(personalUrl);
-    notify(t.common.copied, 'success');
-  };
 
   const liveBitrateKbps = currentLive ? currentLive.qualityProfile.videoBitrateKbps : null;
   const liveFps = currentLive ? currentLive.qualityProfile.fps : null;
@@ -88,116 +70,8 @@ export const DashboardPage: React.FC = () => {
     ? activeOutputs.reduce((acc, o) => acc + (o.droppedFrames || 0), 0)
     : null;
 
-  const storageUsedGb = Number((totalStorageUsed / (1024 * 1024 * 1024)).toFixed(2));
-  const destPct = Math.min(100, Math.round((accounts.length / Math.max(1, currentPlan.maxDestinations)) * 100));
-  const streamPct = Math.min(100, Math.round((activeStreams.length / Math.max(1, currentPlan.maxConcurrentStreams)) * 100));
-  const storagePct = Math.min(100, Math.round((storageUsedGb / Math.max(1, currentPlan.storageGb)) * 100));
-
   return (
     <div className="space-y-6">
-      {/* Personal Panel Header & Quota Overview */}
-      <div className="rounded-2xl border border-slate-200 dark:border-[#23334E] bg-white dark:bg-[#141F32] p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-lg font-bold text-slate-900 dark:text-[#EEF4FF]">
-                {lang === 'fa'
-                  ? `پنل اختصاصی ${user?.fullName || user?.username}`
-                  : `${user?.fullName || user?.username}'s Personal Panel`}
-              </h1>
-              <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-[#0D9488]/15 dark:bg-[#22C6A3]/15 text-[#0D9488] dark:text-[#22C6A3]">
-                {lang === 'fa' ? currentPlan.nameFa : currentPlan.nameEn}
-              </span>
-              {user?.isTrialActive && (
-                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#38BDF8]">
-                  <Clock className="w-3.5 h-3.5" />
-                  <span>
-                    {lang === 'fa'
-                      ? `تست ۱ روزه (${formatTrialRemaining(user.trialExpiresAt, lang)})`
-                      : `1-Day Trial (${formatTrialRemaining(user.trialExpiresAt, lang)})`}
-                  </span>
-                </span>
-              )}
-              {isVerified ? (
-                <span className="inline-flex items-center gap-1 text-[11px] text-[#22C55E]">
-                  <ShieldCheck className="w-3.5 h-3.5" />
-                  <span>{t.common.verified}</span>
-                </span>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => navigate('/verify-account')}
-                  className="text-[11px] text-amber-600 dark:text-amber-400 hover:underline font-medium"
-                >
-                  {lang === 'fa' ? 'حساب تأییدنشده — تأیید حساب' : 'Unverified — Verify Account'}
-                </button>
-              )}
-            </div>
-            <div className="text-xs font-mono text-slate-500 flex flex-wrap items-center gap-2">
-              <span>@{user?.username}</span>
-              <span>·</span>
-              <span>{user?.role}</span>
-              <span>·</span>
-              <span dir="ltr">/u/{user?.username}</span>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={copyPersonalUrl}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 dark:border-[#23334E] text-xs font-medium hover:border-[#38BDF8]"
-            >
-              <Copy className="w-3.5 h-3.5" />
-              <span>{lang === 'fa' ? 'کپی لینک پنل من' : 'Copy Panel URL'}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('/app/subscription')}
-              className="px-3.5 py-2 rounded-xl border border-[#22C6A3] text-[#0D9488] dark:text-[#22C6A3] text-xs font-semibold"
-            >
-              {lang === 'fa' ? 'مدیریت پلن' : 'Manage Plan'}
-            </button>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-3 border-t border-slate-100 dark:border-[#23334E] text-xs">
-          <div className="space-y-1.5">
-            <div className="flex justify-between">
-              <span className="text-slate-500">{lang === 'fa' ? 'مقصدهای متصل' : 'Destinations Quota'}</span>
-              <span className="font-mono tabular-nums">
-                {accounts.length} / {currentPlan.maxDestinations}
-              </span>
-            </div>
-            <div className="h-1.5 rounded-full bg-slate-100 dark:bg-[#0B1220] overflow-hidden">
-              <div className="h-full bg-[#38BDF8]" style={{ width: `${destPct}%` }} />
-            </div>
-          </div>
-          <div className="space-y-1.5">
-            <div className="flex justify-between">
-              <span className="text-slate-500">{lang === 'fa' ? 'پخش هم‌زمان' : 'Concurrent Live'}</span>
-              <span className="font-mono tabular-nums">
-                {activeStreams.length} / {currentPlan.maxConcurrentStreams}
-              </span>
-            </div>
-            <div className="h-1.5 rounded-full bg-slate-100 dark:bg-[#0B1220] overflow-hidden">
-              <div className="h-full bg-[#22C6A3]" style={{ width: `${streamPct}%` }} />
-            </div>
-          </div>
-          <div className="space-y-1.5">
-            <div className="flex justify-between">
-              <span className="text-slate-500">{lang === 'fa' ? 'فضای ضبط ابری' : 'Cloud Storage'}</span>
-              <span className="font-mono tabular-nums">
-                {storageUsedGb} / {currentPlan.storageGb} GB
-              </span>
-            </div>
-            <div className="h-1.5 rounded-full bg-slate-100 dark:bg-[#0B1220] overflow-hidden">
-              <div className="h-full bg-[#22C55E]" style={{ width: `${storagePct}%` }} />
-            </div>
-          </div>
-        </div>
-      </div>
-
       {/* Top KPI Row */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
         {[

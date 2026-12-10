@@ -3,20 +3,12 @@ import path from 'node:path';
 import { PLATFORMS_SEED } from '../src/data/platforms';
 import { SUBSCRIPTION_PLANS_SEED } from '../src/data/plans';
 import {
-  AdminAlertIncident,
-  AdminAlertRule,
   AuditLogEntry,
-  ChannelTipEntry,
-  FailedLoginAttempt,
-  HighlightClip,
   LiveStreamSession,
   LoginHistoryEntry,
   MediaNodeInfo,
-  PaygUsageRecord,
-  PayoutRequest,
   PlatformAccount,
   PlatformSpec,
-  PromoCode,
   RecordingItem,
   ScheduledBroadcast,
   StudioScene,
@@ -116,20 +108,12 @@ export interface KasitStore {
   guestInvites: StoredGuestInvite[];
   mediaNodes: MediaNodeInfo[];
   auditLogs: AuditLogEntry[];
-  failedLogins: FailedLoginAttempt[];
   contactMessages: StoredContactMessage[];
-  highlights: HighlightClip[];
-  paygUsageRecords: PaygUsageRecord[];
-  channelTips: ChannelTipEntry[];
-  payoutRequests: PayoutRequest[];
-  promoCodes: PromoCode[];
-  alertRules: AdminAlertRule[];
-  alertIncidents: AdminAlertIncident[];
   systemSettings: SystemSettings;
 }
 
-export const DATA_DIR = path.resolve(process.cwd(), 'data');
-export const STORE_PATH = path.join(DATA_DIR, 'kasit-store.json');
+const DATA_DIR = path.resolve(process.cwd(), 'data');
+const STORE_PATH = path.join(DATA_DIR, 'kasit-store.json');
 
 function createCleanInitialStore(): KasitStore {
   const now = new Date().toISOString();
@@ -185,60 +169,7 @@ function createCleanInitialStore(): KasitStore {
       },
     ],
     auditLogs: [],
-    failedLogins: [],
     contactMessages: [],
-    highlights: [],
-    paygUsageRecords: [],
-    channelTips: [],
-    payoutRequests: [],
-    promoCodes: [],
-    alertRules: [
-      {
-        id: 'rule-disk-80',
-        nameFa: 'هشدار پر شدن دیسک ذخیره‌سازی',
-        nameEn: 'Storage Volume High Watermark',
-        metric: 'disk_usage_percent',
-        threshold: 80,
-        enabled: true,
-        autoAction: 'notify_only',
-        lastTriggeredAt: null,
-        triggerCount: 0,
-      },
-      {
-        id: 'rule-ram-90',
-        nameFa: 'مصرف بحرانی حافظه RAM سرور',
-        nameEn: 'Host RAM Critical Threshold',
-        metric: 'host_ram_percent',
-        threshold: 90,
-        enabled: true,
-        autoAction: 'notify_only',
-        lastTriggeredAt: null,
-        triggerCount: 0,
-      },
-      {
-        id: 'rule-failed-logins',
-        nameFa: 'افزایش ناگهانی ورود ناموفق (۱۵ دقیقه)',
-        nameEn: 'Failed Login Spike (15m Window)',
-        metric: 'failed_logins_15m',
-        threshold: 10,
-        enabled: true,
-        autoAction: 'lock_top_ip',
-        lastTriggeredAt: null,
-        triggerCount: 0,
-      },
-      {
-        id: 'rule-nodes-offline',
-        nameFa: 'از دسترس خارج شدن گره رسانه',
-        nameEn: 'Media Node Offline Alert',
-        metric: 'offline_media_nodes',
-        threshold: 1,
-        enabled: true,
-        autoAction: 'notify_only',
-        lastTriggeredAt: null,
-        triggerCount: 0,
-      },
-    ],
-    alertIncidents: [],
     systemSettings: {
       siteTitleFa: 'کاسیت استریم',
       siteTitleEn: 'Kasit Stream',
@@ -260,20 +191,6 @@ function createCleanInitialStore(): KasitStore {
       smtpConfigured: Boolean(process.env.SMTP_HOST && process.env.SMTP_USER),
       smsConfigured: Boolean(process.env.SMS_PROVIDER_KEY),
       defaultRetentionDays: 30,
-      freeTrialHours: 24,
-      defaultTrialPlanId: 'plan-pro',
-      usdToRialRate: 700000,
-      paygRates: {
-        enabled: true,
-        rialPerStreamHour: 150000,
-        rialPerExtraDestinationHour: 50000,
-        rialPerGbTraffic: 40000,
-      },
-      financeConfig: {
-        minPayoutRial: 500000,
-        settlementNoteFa: 'تسویه حساب‌های بانکی پس از بررسی مدیریت طی ۲۴ ساعت کاری واریز می‌شود.',
-        settlementNoteEn: 'Bank settlements are processed within 24 business hours upon admin approval.',
-      },
     },
   };
 }
@@ -302,42 +219,6 @@ export function loadStore(): KasitStore {
     };
     parsed.systemSettings.smtpConfigured = Boolean(process.env.SMTP_HOST && process.env.SMTP_USER);
     parsed.systemSettings.smsConfigured = Boolean(process.env.SMS_PROVIDER_KEY);
-    if (!Array.isArray(parsed.failedLogins)) {
-      parsed.failedLogins = [];
-    }
-    if (typeof parsed.systemSettings.freeTrialHours !== 'number') {
-      parsed.systemSettings.freeTrialHours = 24;
-    }
-    if (!parsed.systemSettings.defaultTrialPlanId) {
-      parsed.systemSettings.defaultTrialPlanId = 'plan-pro';
-    }
-    if (typeof parsed.systemSettings.usdToRialRate !== 'number') {
-      parsed.systemSettings.usdToRialRate = 700000;
-    }
-    if (!parsed.systemSettings.paygRates) {
-      parsed.systemSettings.paygRates = {
-        enabled: true,
-        rialPerStreamHour: 150000,
-        rialPerExtraDestinationHour: 50000,
-        rialPerGbTraffic: 40000,
-      };
-    }
-    if (!Array.isArray(parsed.highlights)) parsed.highlights = [];
-    if (!Array.isArray(parsed.paygUsageRecords)) parsed.paygUsageRecords = [];
-    if (!Array.isArray(parsed.channelTips)) parsed.channelTips = [];
-    if (!Array.isArray(parsed.payoutRequests)) parsed.payoutRequests = [];
-    if (!Array.isArray(parsed.promoCodes)) parsed.promoCodes = [];
-    if (!parsed.systemSettings.financeConfig) {
-      parsed.systemSettings.financeConfig = {
-        minPayoutRial: 500000,
-        settlementNoteFa: 'تسویه حساب‌های بانکی پس از بررسی مدیریت طی ۲۴ ساعت کاری واریز می‌شود.',
-        settlementNoteEn: 'Bank settlements are processed within 24 business hours upon admin approval.',
-      };
-    }
-    if (!Array.isArray(parsed.alertRules) || parsed.alertRules.length === 0) {
-      parsed.alertRules = createCleanInitialStore().alertRules;
-    }
-    if (!Array.isArray(parsed.alertIncidents)) parsed.alertIncidents = [];
     cachedStore = parsed;
     return cachedStore;
   } catch {

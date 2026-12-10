@@ -11,16 +11,14 @@ import {
   MonitorUp,
   Play,
   Radio,
-  Save,
   Square,
-  Trash2,
   UserCheck,
   UserPlus,
   UserX,
   Volume2,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { AspectRatioMode, LiveStreamSession, StudioScene } from '../../types/kasit';
+import { AspectRatioMode, LiveStreamSession } from '../../types/kasit';
 
 interface GuestEntry {
   id: string;
@@ -66,22 +64,12 @@ export const WebStudioPage: React.FC = () => {
 
   // Broadcast & Recording State
   const [streams, setStreams] = useState<LiveStreamSession[]>([]);
-  const [scenes, setScenes] = useState<StudioScene[]>([]);
-  const [selectedSceneId, setSelectedSceneId] = useState<string>('');
-  const [sceneSaveName, setSceneSaveName] = useState('');
   const [selectedStreamId, setSelectedStreamId] = useState<string>('');
   const [countdown, setCountdown] = useState<number | null>(null);
   const [isLive, setIsLive] = useState(false);
   const [liveSeconds, setLiveSeconds] = useState(0);
   const [isRecordingLocal, setIsRecordingLocal] = useState(false);
   const [recordedBlobUrl, setRecordedBlobUrl] = useState<string | null>(null);
-  const [guestRoomParam] = useState<string | null>(() => {
-    try {
-      return new URLSearchParams(window.location.search).get('guest');
-    } catch {
-      return null;
-    }
-  });
 
   // Guests Waiting Room
   const [guests, setGuests] = useState<GuestEntry[]>([]);
@@ -100,28 +88,18 @@ export const WebStudioPage: React.FC = () => {
   const recordedChunksRef = useRef<Blob[]>([]);
   const tickerOffsetRef = useRef<number>(0);
 
-  useEffect(() => {
-    if (user?.fullName) {
-      setLowerThirdTitle((prev) =>
-        prev === 'مجری برنامه' || prev === 'Studio Host' ? user.fullName : prev
-      );
-    }
-  }, [user]);
-
   const loadStudioMeta = useCallback(async () => {
     if (!user) return;
     try {
-      const [sRes, gRes, scRes] = await Promise.all([
+      const [sRes, gRes] = await Promise.all([
         apiFetch<{ streams: LiveStreamSession[] }>('/api/v1/streams'),
         apiFetch<{ guests: GuestEntry[] }>('/api/v1/studio/guests'),
-        apiFetch<{ scenes: StudioScene[] }>('/api/v1/studio/scenes'),
       ]);
       setStreams(sRes.streams || []);
       if (sRes.streams?.length && !selectedStreamId) {
         setSelectedStreamId(sRes.streams[0].id);
       }
       setGuests(gRes.guests || []);
-      setScenes(scRes.scenes || []);
     } catch {
       // Unauthenticated preview mode still works locally
     }
@@ -533,58 +511,6 @@ export const WebStudioPage: React.FC = () => {
     }
   };
 
-  const deleteGuest = async (id: string) => {
-    try {
-      await apiFetch(`/api/v1/studio/guests/${id}`, { method: 'DELETE' });
-      setGuests((prev) => prev.filter((g) => g.id !== id));
-    } catch (err) {
-      notify(err instanceof Error ? err.message : 'Error', 'error');
-    }
-  };
-
-  const applyScenePreset = (sceneId: string) => {
-    setSelectedSceneId(sceneId);
-    const sc = scenes.find((item) => item.id === sceneId);
-    if (!sc) return;
-    setLayout(sc.layout);
-    setAspectRatio(sc.aspectRatio);
-    setVirtualBg(sc.virtualBgMode);
-    if (sc.lowerThirdTitle) setLowerThirdTitle(sc.lowerThirdTitle);
-    if (sc.lowerThirdSubtitle) setLowerThirdSub(sc.lowerThirdSubtitle);
-    if (sc.tickerText) {
-      setTickerText(sc.tickerText);
-      setShowTicker(true);
-    }
-    setShowWatermark(sc.showWatermark);
-    notify(lang === 'fa' ? `صحنه «${sc.name}» اعمال شد.` : `Scene "${sc.name}" applied.`, 'info');
-  };
-
-  const saveCurrentScene = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!user || !sceneSaveName.trim()) return;
-    try {
-      const res = await apiFetch<{ scene: StudioScene }>('/api/v1/studio/scenes', {
-        method: 'POST',
-        body: JSON.stringify({
-          name: sceneSaveName.trim(),
-          layout,
-          aspectRatio,
-          lowerThirdTitle,
-          lowerThirdSubtitle: lowerThirdSub,
-          tickerText,
-          showWatermark,
-          virtualBgMode: virtualBg,
-        }),
-      });
-      setScenes((prev) => [...prev, res.scene]);
-      setSelectedSceneId(res.scene.id);
-      setSceneSaveName('');
-      notify(lang === 'fa' ? 'صحنه فعلی ذخیره شد.' : 'Current scene saved.', 'success');
-    } catch (err) {
-      notify(err instanceof Error ? err.message : 'Error', 'error');
-    }
-  };
-
   const videoDevices = devices.filter((d) => d.kind === 'videoinput');
   const audioDevices = devices.filter((d) => d.kind === 'audioinput');
 
@@ -593,17 +519,6 @@ export const WebStudioPage: React.FC = () => {
       {/* Hidden source video elements for Canvas compositor */}
       <video ref={camVideoRef} muted playsInline className="hidden" />
       <video ref={screenVideoRef} muted playsInline className="hidden" />
-
-      {guestRoomParam && (
-        <div className="rounded-xl border border-[#38BDF8]/40 bg-[#38BDF8]/10 px-4 py-3 text-xs flex flex-wrap items-center justify-between gap-2">
-          <span>
-            {lang === 'fa'
-              ? `شما از طریق لینک دعوت وارد اتاق مهمان استودیو شده‌اید (کد اتاق: ${guestRoomParam}). دوربین و میکروفون خود را فعال کنید.`
-              : `Joined Studio Guest Room (${guestRoomParam}). Enable your camera and microphone below.`}
-          </span>
-          <span className="font-mono font-bold text-[#38BDF8]">{guestRoomParam}</span>
-        </div>
-      )}
 
       {/* Top Studio Control Bar */}
       <div className="rounded-2xl border border-slate-200 dark:border-[#23334E] bg-white dark:bg-[#141F32] p-4 flex flex-wrap items-center justify-between gap-4">
@@ -895,41 +810,6 @@ export const WebStudioPage: React.FC = () => {
                 </button>
               ))}
             </div>
-
-            {user && (
-              <div className="pt-2 border-t border-slate-100 dark:border-[#23334E] space-y-2 text-xs">
-                {scenes.length > 0 && (
-                  <select
-                    value={selectedSceneId}
-                    onChange={(e) => applyScenePreset(e.target.value)}
-                    className="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-[#23334E] bg-[#F8FAFC] dark:bg-[#0B1220]"
-                  >
-                    <option value="">{lang === 'fa' ? 'اعمال صحنه ذخیره‌شده...' : 'Load saved scene...'}</option>
-                    {scenes.map((sc) => (
-                      <option key={sc.id} value={sc.id}>
-                        {sc.name} ({sc.layout} · {sc.aspectRatio})
-                      </option>
-                    ))}
-                  </select>
-                )}
-                <form onSubmit={saveCurrentScene} className="flex gap-1.5">
-                  <input
-                    type="text"
-                    value={sceneSaveName}
-                    onChange={(e) => setSceneSaveName(e.target.value)}
-                    placeholder={lang === 'fa' ? 'ذخیره به عنوان صحنه...' : 'Save preset name...'}
-                    className="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-[#23334E] bg-[#F8FAFC] dark:bg-[#0B1220]"
-                  />
-                  <button
-                    type="submit"
-                    className="px-2.5 py-1.5 rounded-lg border border-[#22C6A3] text-[#0D9488] dark:text-[#22C6A3] font-semibold inline-flex items-center gap-1"
-                  >
-                    <Save className="w-3.5 h-3.5" />
-                    <span>{lang === 'fa' ? 'ذخیره' : 'Save'}</span>
-                  </button>
-                </form>
-              </div>
-            )}
           </div>
 
           {/* Overlays: Lower-Third, Banner, Ticker, Logo */}
@@ -1085,18 +965,10 @@ export const WebStudioPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => updateGuest(g.id, { status: 'removed' })}
-                      className="p-1 text-amber-500"
-                      title="Remove from stage"
+                      className="p-1 text-[#EF4444]"
+                      title="Remove"
                     >
                       <UserX className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => deleteGuest(g.id)}
-                      className="p-1 text-[#EF4444]"
-                      title="Delete invite"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
                     </button>
                   </div>
                 </div>

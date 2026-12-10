@@ -4,7 +4,6 @@ import {
   Archive,
   Bell,
   Calendar,
-  Clock,
   Cpu,
   CreditCard,
   FileText,
@@ -13,7 +12,6 @@ import {
   Globe,
   HardDrive,
   HelpCircle,
-  History,
   Key,
   Layers,
   LayoutDashboard,
@@ -46,9 +44,7 @@ export const WorkspaceLayout: React.FC<{ children: React.ReactNode }> = ({ child
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const isAdmin =
-    user?.role === UserRole.SuperAdmin ||
-    user?.role === UserRole.Admin ||
-    (Array.isArray(user?.adminPermissions) && user.adminPermissions.length > 0);
+    user?.role === UserRole.SuperAdmin || user?.role === UserRole.Admin;
 
   const groups = [
     {
@@ -59,7 +55,6 @@ export const WorkspaceLayout: React.FC<{ children: React.ReactNode }> = ({ child
         { path: '/app/studio', label: t.sidebar.studio, icon: Video },
         { path: '/app/streams/new', label: t.sidebar.createStream, icon: Plus },
         { path: '/app/streams', label: t.sidebar.streams, icon: Radio },
-        { path: '/app/activity', label: t.sidebar.activityLogs, icon: History },
       ],
     },
     {
@@ -79,7 +74,7 @@ export const WorkspaceLayout: React.FC<{ children: React.ReactNode }> = ({ child
         { path: '/app/recordings', label: t.sidebar.recordings, icon: Film },
         { path: '/app/files', label: t.sidebar.files, icon: FolderOpen },
         { path: '/app/archive', label: t.sidebar.archive, icon: Archive },
-        { path: '/app/schedules', label: t.sidebar.schedules, icon: Clock },
+        { path: '/app/schedules', label: t.sidebar.schedules, icon: Calendar },
         { path: '/app/calendar', label: t.sidebar.calendar, icon: Calendar },
       ],
     },
@@ -111,21 +106,13 @@ export const WorkspaceLayout: React.FC<{ children: React.ReactNode }> = ({ child
     },
   ];
 
-  const isVerified = Boolean(user?.emailVerified || user?.phoneVerified);
   const allItems = groups.flatMap((g) => g.items);
   const currentLabel =
     route === '/app/admin'
       ? t.sidebar.admin
-      : route.startsWith('/u/') || route === '/app'
-      ? t.sidebar.dashboard
       : allItems.find((i) => i.path === route)?.label || t.sidebar.dashboard;
 
-  const handleLinkClick = (e: React.MouseEvent<HTMLAnchorElement>, path: string) => {
-    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
-      setSidebarOpen(false);
-      return;
-    }
-    e.preventDefault();
+  const go = (path: string) => {
     setSidebarOpen(false);
     navigate(path);
   };
@@ -133,13 +120,13 @@ export const WorkspaceLayout: React.FC<{ children: React.ReactNode }> = ({ child
   const sidebarContent = (
     <div className="flex flex-col h-full">
       <div className="h-16 px-4 border-b border-slate-200 dark:border-[#23334E] flex items-center justify-between">
-        <a
-          href="/"
-          onClick={(e) => handleLinkClick(e, '/')}
+        <button
+          type="button"
+          onClick={() => go('/')}
           className="text-base font-bold text-slate-900 dark:text-[#EEF4FF] whitespace-nowrap"
         >
           {t.brandName}
-        </a>
+        </button>
         <button
           type="button"
           onClick={() => setSidebarOpen(false)}
@@ -150,39 +137,6 @@ export const WorkspaceLayout: React.FC<{ children: React.ReactNode }> = ({ child
         </button>
       </div>
 
-      {/* Personal Panel Identity Card */}
-      {user && (
-        <div className="px-3 pt-3">
-          <div className="rounded-xl border border-slate-200 dark:border-[#23334E] bg-[#F8FAFC] dark:bg-[#141F32] p-3 space-y-1.5">
-            <div className="flex items-center justify-between gap-2">
-              <a
-                href={`/u/${user.username}`}
-                onClick={(e) => handleLinkClick(e, `/u/${user.username}`)}
-                className="text-xs font-bold truncate text-slate-900 dark:text-[#EEF4FF] hover:text-[#22C6A3] text-start"
-              >
-                {user.fullName || user.username}
-              </a>
-              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#0D9488]/15 dark:bg-[#22C6A3]/15 text-[#0D9488] dark:text-[#22C6A3]">
-                {user.planId.replace('plan-', '').toUpperCase()}
-              </span>
-            </div>
-            <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-slate-500">
-              <span className="truncate">@{user.username}</span>
-              <span>{user.role}</span>
-            </div>
-            {!isVerified && (
-              <a
-                href="/verify-account"
-                onClick={(e) => handleLinkClick(e, '/verify-account')}
-                className="block w-full text-start text-[11px] text-amber-600 dark:text-amber-400 hover:underline pt-0.5"
-              >
-                {lang === 'fa' ? 'تأیید ایمیل / موبایل حساب →' : 'Verify email / phone →'}
-              </a>
-            )}
-          </div>
-        </div>
-      )}
-
       <div className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
         {groups.map((grp) => (
           <div key={grp.titleEn}>
@@ -192,14 +146,12 @@ export const WorkspaceLayout: React.FC<{ children: React.ReactNode }> = ({ child
             <div className="space-y-0.5">
               {grp.items.map((item) => {
                 const Icon = item.icon;
-                const active =
-                  route === item.path ||
-                  (item.path === '/app/dashboard' && (route === '/app' || route.startsWith('/u/')));
+                const active = route === item.path;
                 return (
-                  <a
+                  <button
                     key={item.path}
-                    href={item.path}
-                    onClick={(e) => handleLinkClick(e, item.path)}
+                    type="button"
+                    onClick={() => go(item.path)}
                     className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium transition-colors ${
                       active
                         ? 'bg-[#0D9488]/15 dark:bg-[#22C6A3]/15 text-[#0D9488] dark:text-[#22C6A3]'
@@ -208,7 +160,7 @@ export const WorkspaceLayout: React.FC<{ children: React.ReactNode }> = ({ child
                   >
                     <Icon className="w-4 h-4 shrink-0" />
                     <span className="truncate">{item.label}</span>
-                  </a>
+                  </button>
                 );
               })}
             </div>
@@ -217,9 +169,9 @@ export const WorkspaceLayout: React.FC<{ children: React.ReactNode }> = ({ child
 
         {isAdmin && (
           <div className="pt-2 border-t border-slate-200 dark:border-[#23334E]">
-            <a
-              href="/app/admin"
-              onClick={(e) => handleLinkClick(e, '/app/admin')}
+            <button
+              type="button"
+              onClick={() => go('/app/admin')}
               className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-semibold ${
                 route === '/app/admin'
                   ? 'bg-[#38BDF8]/15 text-[#0284C7] dark:text-[#38BDF8]'
@@ -228,24 +180,18 @@ export const WorkspaceLayout: React.FC<{ children: React.ReactNode }> = ({ child
             >
               <ShieldCheck className="w-4 h-4 shrink-0" />
               <span>{t.sidebar.admin}</span>
-            </a>
+            </button>
           </div>
         )}
       </div>
 
       <div className="p-3 border-t border-slate-200 dark:border-[#23334E] space-y-2">
-        <a
-          href="/app/profile"
-          onClick={(e) => handleLinkClick(e, '/app/profile')}
-          className="block w-full text-start px-2 py-1 text-xs rounded-lg hover:bg-slate-100 dark:hover:bg-[#141F32]"
-        >
+        <div className="px-2 py-1 text-xs">
           <div className="font-semibold truncate text-slate-900 dark:text-[#EEF4FF]">
             {user?.fullName || user?.username}
           </div>
-          <div className="text-[11px] text-slate-500 font-mono truncate">
-            @{user?.username} · {user?.role}
-          </div>
-        </a>
+          <div className="text-[11px] text-slate-500 font-mono truncate">{user?.role}</div>
+        </div>
         <button
           type="button"
           onClick={logout}
@@ -293,7 +239,7 @@ export const WorkspaceLayout: React.FC<{ children: React.ReactNode }> = ({ child
               <Menu className="w-4 h-4" />
             </button>
             <div className="text-sm font-semibold truncate">
-              <span className="text-slate-400 font-normal font-mono">@{user?.username || 'panel'} / </span>
+              <span className="text-slate-400 font-normal">{t.brandName} / </span>
               <span>{currentLabel}</span>
             </div>
           </div>
@@ -337,13 +283,13 @@ export const WorkspaceLayout: React.FC<{ children: React.ReactNode }> = ({ child
 
             <PWAInstallButton compact />
 
-            <a
-              href="/app/streams/new"
-              onClick={(e) => handleLinkClick(e, '/app/streams/new')}
+            <button
+              type="button"
+              onClick={() => navigate('/app/streams/new')}
               className="px-3.5 py-2 rounded-lg bg-[#0D9488] dark:bg-[#22C6A3] text-white dark:text-[#06211B] text-xs font-semibold whitespace-nowrap shrink-0"
             >
               + {t.sidebar.createStream}
-            </a>
+            </button>
           </div>
         </header>
 

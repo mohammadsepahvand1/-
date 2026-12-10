@@ -17,12 +17,7 @@ export const PublicLayout: React.FC<{ children: React.ReactNode }> = ({ children
     { path: '/learn', label: t.nav.docs },
   ];
 
-  const handleLinkClick = (e: React.MouseEvent<HTMLAnchorElement>, path: string) => {
-    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
-      setMobileMenuOpen(false);
-      return;
-    }
-    e.preventDefault();
+  const handleLink = (path: string) => {
     setMobileMenuOpen(false);
     navigate(path);
   };
@@ -33,13 +28,13 @@ export const PublicLayout: React.FC<{ children: React.ReactNode }> = ({ children
       <header className="sticky top-0 z-40 border-b border-slate-200 dark:border-[#23334E] bg-[#F8FAFC]/95 dark:bg-[#0B1220]/95 backdrop-blur-md">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
           {/* Zone 1: Single-line Brand Wordmark */}
-          <a
-            href="/"
-            onClick={(e) => handleLinkClick(e, '/')}
+          <button
+            type="button"
+            onClick={() => handleLink('/')}
             className="text-lg font-bold tracking-tight text-slate-900 dark:text-[#EEF4FF] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#22C6A3]"
           >
             {t.brandName}
-          </a>
+          </button>
 
           {/* Zone 2: 5 concise single-line text links */}
           <nav
@@ -49,10 +44,10 @@ export const PublicLayout: React.FC<{ children: React.ReactNode }> = ({ children
             {navItems.map((item) => {
               const active = route === item.path;
               return (
-                <a
+                <button
                   key={item.path}
-                  href={item.path}
-                  onClick={(e) => handleLinkClick(e, item.path)}
+                  type="button"
+                  onClick={() => handleLink(item.path)}
                   className={`whitespace-nowrap shrink-0 py-1 border-b-2 transition-colors ${
                     active
                       ? 'border-[#0D9488] dark:border-[#22C6A3] text-slate-950 dark:text-white'
@@ -60,20 +55,20 @@ export const PublicLayout: React.FC<{ children: React.ReactNode }> = ({ children
                   }`}
                 >
                   {item.label}
-                </a>
+                </button>
               );
             })}
           </nav>
 
           {/* Zone 3: 1 Primary Action + Mobile Menu Trigger */}
           <div className="flex items-center gap-3 shrink-0">
-            <a
-              href={user ? '/app/dashboard' : '/login'}
-              onClick={(e) => handleLinkClick(e, user ? '/app/dashboard' : '/login')}
+            <button
+              type="button"
+              onClick={() => handleLink(user ? '/app/dashboard' : '/login')}
               className="px-4 py-2 rounded-lg bg-[#0D9488] dark:bg-[#22C6A3] text-white dark:text-[#06211B] text-sm font-semibold hover:opacity-90 transition-opacity whitespace-nowrap shrink-0"
             >
               {user ? t.nav.dashboard : t.nav.login}
-            </a>
+            </button>
             <button
               type="button"
               onClick={() => setMobileMenuOpen((v) => !v)}
@@ -90,14 +85,14 @@ export const PublicLayout: React.FC<{ children: React.ReactNode }> = ({ children
           <div className="md:hidden border-t border-slate-200 dark:border-[#23334E] bg-white dark:bg-[#141F32] px-4 py-4 space-y-3">
             <div className="flex flex-col gap-1">
               {navItems.map((item) => (
-                <a
+                <button
                   key={item.path}
-                  href={item.path}
-                  onClick={(e) => handleLinkClick(e, item.path)}
+                  type="button"
+                  onClick={() => handleLink(item.path)}
                   className="text-start px-3 py-2.5 rounded-lg text-sm font-medium text-slate-800 dark:text-[#EEF4FF] hover:bg-slate-100 dark:hover:bg-[#0B1220]"
                 >
                   {item.label}
-                </a>
+                </button>
               ))}
             </div>
             <div className="pt-3 border-t border-slate-200 dark:border-[#23334E] flex flex-wrap items-center gap-2">
@@ -182,29 +177,29 @@ export const PublicLayout: React.FC<{ children: React.ReactNode }> = ({ children
               </h3>
               <ul className="space-y-2 text-xs text-slate-600 dark:text-slate-400">
                 <li>
-                  <a href="/features" onClick={(e) => handleLinkClick(e, '/features')} className="hover:text-[#22C6A3]">
+                  <button type="button" onClick={() => navigate('/features')} className="hover:text-[#22C6A3]">
                     {t.nav.features}
-                  </a>
+                  </button>
                 </li>
                 <li>
-                  <a href="/platforms" onClick={(e) => handleLinkClick(e, '/platforms')} className="hover:text-[#22C6A3]">
+                  <button type="button" onClick={() => navigate('/platforms')} className="hover:text-[#22C6A3]">
                     {t.nav.platforms}
-                  </a>
+                  </button>
                 </li>
                 <li>
-                  <a href="/pricing" onClick={(e) => handleLinkClick(e, '/pricing')} className="hover:text-[#22C6A3]">
+                  <button type="button" onClick={() => navigate('/pricing')} className="hover:text-[#22C6A3]">
                     {t.nav.pricing}
-                  </a>
+                  </button>
                 </li>
                 <li>
-                  <a href="/app/studio" onClick={(e) => handleLinkClick(e, '/app/studio')} className="hover:text-[#22C6A3]">
+                  <button type="button" onClick={() => navigate('/app/studio')} className="hover:text-[#22C6A3]">
                     {t.nav.studio}
-                  </a>
+                  </button>
                 </li>
                 <li>
-                  <a href="/status" onClick={(e) => handleLinkClick(e, '/status')} className="hover:text-[#22C6A3]">
+                  <button type="button" onClick={() => navigate('/status')} className="hover:text-[#22C6A3]">
                     {lang === 'fa' ? 'وضعیت سرویس‌ها' : 'Service Status'}
-                  </a>
+                  </button>
                 </li>
               </ul>
             </div>
@@ -215,24 +210,24 @@ export const PublicLayout: React.FC<{ children: React.ReactNode }> = ({ children
               </h3>
               <ul className="space-y-2 text-xs text-slate-600 dark:text-slate-400">
                 <li>
-                  <a href="/learn" onClick={(e) => handleLinkClick(e, '/learn')} className="hover:text-[#22C6A3]">
+                  <button type="button" onClick={() => navigate('/learn')} className="hover:text-[#22C6A3]">
                     {lang === 'fa' ? 'مرکز آموزش (OBS / FFmpeg)' : 'Training & OBS Guide'}
-                  </a>
+                  </button>
                 </li>
                 <li>
-                  <a href="/api-docs" onClick={(e) => handleLinkClick(e, '/api-docs')} className="hover:text-[#22C6A3]">
+                  <button type="button" onClick={() => navigate('/api-docs')} className="hover:text-[#22C6A3]">
                     {lang === 'fa' ? 'مستندات REST API v1' : 'REST API v1 Docs'}
-                  </a>
+                  </button>
                 </li>
                 <li>
-                  <a href="/faq" onClick={(e) => handleLinkClick(e, '/faq')} className="hover:text-[#22C6A3]">
+                  <button type="button" onClick={() => navigate('/faq')} className="hover:text-[#22C6A3]">
                     {lang === 'fa' ? 'سؤالات متداول' : 'FAQ'}
-                  </a>
+                  </button>
                 </li>
                 <li>
-                  <a href="/about" onClick={(e) => handleLinkClick(e, '/about')} className="hover:text-[#22C6A3]">
+                  <button type="button" onClick={() => navigate('/about')} className="hover:text-[#22C6A3]">
                     {lang === 'fa' ? 'درباره Kasit AI' : 'About Kasit AI'}
-                  </a>
+                  </button>
                 </li>
               </ul>
             </div>
@@ -243,19 +238,19 @@ export const PublicLayout: React.FC<{ children: React.ReactNode }> = ({ children
               </h3>
               <ul className="space-y-2 text-xs text-slate-600 dark:text-slate-400">
                 <li>
-                  <a href="/contact" onClick={(e) => handleLinkClick(e, '/contact')} className="hover:text-[#22C6A3]">
+                  <button type="button" onClick={() => navigate('/contact')} className="hover:text-[#22C6A3]">
                     {lang === 'fa' ? 'تماس با ما' : 'Contact Us'}
-                  </a>
+                  </button>
                 </li>
                 <li>
-                  <a href="/terms" onClick={(e) => handleLinkClick(e, '/terms')} className="hover:text-[#22C6A3]">
+                  <button type="button" onClick={() => navigate('/terms')} className="hover:text-[#22C6A3]">
                     {lang === 'fa' ? 'قوانین و مقررات' : 'Terms of Service'}
-                  </a>
+                  </button>
                 </li>
                 <li>
-                  <a href="/privacy" onClick={(e) => handleLinkClick(e, '/privacy')} className="hover:text-[#22C6A3]">
+                  <button type="button" onClick={() => navigate('/privacy')} className="hover:text-[#22C6A3]">
                     {lang === 'fa' ? 'حریم خصوصی' : 'Privacy Policy'}
-                  </a>
+                  </button>
                 </li>
                 <li className="pt-2">
                   <div className="inline-flex rounded-lg border border-slate-200 dark:border-[#23334E] p-0.5">
@@ -282,13 +277,13 @@ export const PublicLayout: React.FC<{ children: React.ReactNode }> = ({ children
           <div className="mt-10 pt-6 border-t border-slate-200 dark:border-[#23334E] flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500 dark:text-slate-400">
             <span>© 2026 Kasit AI — Kasit Stream (v1.0.0)</span>
             <div className="flex items-center gap-4">
-              <a href="/403" onClick={(e) => handleLinkClick(e, '/403')} className="hover:underline">403</a>
-              <a href="/404" onClick={(e) => handleLinkClick(e, '/404')} className="hover:underline">404</a>
-              <a href="/429" onClick={(e) => handleLinkClick(e, '/429')} className="hover:underline">429</a>
-              <a href="/500" onClick={(e) => handleLinkClick(e, '/500')} className="hover:underline">500</a>
-              <a href="/maintenance" onClick={(e) => handleLinkClick(e, '/maintenance')} className="hover:underline">
+              <button type="button" onClick={() => navigate('/403')} className="hover:underline">403</button>
+              <button type="button" onClick={() => navigate('/404')} className="hover:underline">404</button>
+              <button type="button" onClick={() => navigate('/429')} className="hover:underline">429</button>
+              <button type="button" onClick={() => navigate('/500')} className="hover:underline">500</button>
+              <button type="button" onClick={() => navigate('/maintenance')} className="hover:underline">
                 {lang === 'fa' ? 'صفحه تعمیرات' : 'Maintenance'}
-              </a>
+              </button>
             </div>
           </div>
         </div>
