@@ -210,6 +210,12 @@ export function loadStore(): KasitStore {
   try {
     const raw = fs.readFileSync(STORE_PATH, 'utf8');
     const parsed = JSON.parse(raw) as KasitStore;
+    const seedSlugs = new Set(PLATFORMS_SEED.map((p) => p.slug));
+    const removedNonLiveSlugs = new Set(['tamasha', 'namasha', 'virasty']);
+    const customPlatforms = (parsed.platforms || []).filter(
+      (p) => !seedSlugs.has(p.slug) && !removedNonLiveSlugs.has(p.slug)
+    );
+    parsed.platforms = [...PLATFORMS_SEED, ...customPlatforms];
     // Sync environment gateway flags cleanly without overwriting custom platform additions
     parsed.systemSettings.paymentGateways = {
       zarinpalConfigured: Boolean(process.env.ZARINPAL_MERCHANT_ID),
