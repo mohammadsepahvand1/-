@@ -119,13 +119,18 @@ export const PlatformsDirectoryPage: React.FC = () => {
             </div>
 
             <div className="pt-3 border-t border-slate-200 dark:border-[#23334E] flex items-center justify-between text-xs">
-              <button
-                type="button"
-                onClick={() => navigate(`/platforms/${plat.slug}`)}
+              <a
+                href={`/platforms/${plat.slug}`}
+                onClick={(e) => {
+                  if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                    e.preventDefault();
+                    navigate(`/platforms/${plat.slug}`);
+                  }
+                }}
                 className="font-semibold text-[#0D9488] dark:text-[#22C6A3] hover:underline"
               >
                 {lang === 'fa' ? 'راهنمای دریافت کلید و اتصال' : 'Key Guide & Specs'}
-              </button>
+              </a>
               <a
                 href={plat.website}
                 target="_blank"
@@ -142,3 +147,5 @@ export const PlatformsDirectoryPage: React.FC = () => {
     </div>
   );
 };
+
+export default PlatformsDirectoryPage;

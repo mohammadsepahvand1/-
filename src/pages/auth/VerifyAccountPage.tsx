@@ -60,16 +60,7 @@ export const VerifyAccountPage: React.FC = () => {
         body: JSON.stringify({ channel, code }),
       });
       setAuth(token, res.user);
-      notify(
-        res.user.trialStatus === 'active'
-          ? lang === 'fa'
-            ? 'حساب تأیید شد و اعتبار ۱ روزه رایگان شما فعال گردید.'
-            : 'Account verified & 1-day free trial activated.'
-          : lang === 'fa'
-          ? 'حساب شما تأیید شد.'
-          : 'Verified successfully.',
-        'success'
-      );
+      notify(lang === 'fa' ? 'حساب شما تأیید شد.' : 'Verified successfully.', 'success');
       navigate('/app/dashboard');
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Invalid code', 'error');
@@ -78,17 +69,10 @@ export const VerifyAccountPage: React.FC = () => {
 
   return (
     <div className="max-w-md mx-auto px-4 py-12">
-      <div className="rounded-xl border border-slate-200 dark:border-[#23334E] bg-white dark:bg-[#141F32] p-6 space-y-4">
+      <div className="rounded-2xl border border-slate-200 dark:border-[#23334E] bg-white dark:bg-[#141F32] p-6 space-y-4">
         <h1 className="text-xl font-bold">
           {lang === 'fa' ? 'تأیید ایمیل یا شماره موبایل' : 'Verify Account'}
         </h1>
-        {user.trialStatus === 'pending_verification' && (
-          <div className="rounded-lg border border-[#22C6A3]/40 bg-[#22C6A3]/10 px-3 py-2 text-xs text-[#0F766E] dark:text-[#7DD3FC]">
-            {lang === 'fa'
-              ? 'با تکمیل این مرحله، اعتبار ۲۴ ساعته (۱ روز) استفاده رایگان شما به‌صورت خودکار فعال خواهد شد.'
-              : 'Completing verification immediately activates your 24-hour (1-day) free trial.'}
-          </div>
-        )}
         <div className="flex gap-2">
           <button
             type="button"
@@ -156,3 +140,5 @@ export const VerifyAccountPage: React.FC = () => {
     </div>
   );
 };
+
+export default VerifyAccountPage;

@@ -14,7 +14,7 @@ export const LearnCenterPage: React.FC = () => {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="rounded-xl border border-slate-200 dark:border-[#23334E] bg-white dark:bg-[#141F32] p-6 space-y-3">
+        <div className="rounded-2xl border border-slate-200 dark:border-[#23334E] bg-white dark:bg-[#141F32] p-6 space-y-3">
           <h2 className="text-lg font-bold">
             {lang === 'fa' ? '۱. تنظیمات استاندارد OBS Studio' : '1. OBS Studio Setup'}
           </h2>
@@ -31,7 +31,7 @@ export const LearnCenterPage: React.FC = () => {
           </ul>
         </div>
 
-        <div className="rounded-xl border border-slate-200 dark:border-[#23334E] bg-white dark:bg-[#141F32] p-6 space-y-3">
+        <div className="rounded-2xl border border-slate-200 dark:border-[#23334E] bg-white dark:bg-[#141F32] p-6 space-y-3">
           <h2 className="text-lg font-bold">
             {lang === 'fa' ? '۲. ارسال مستقیم با FFmpeg (بدون Shell ناامن)' : '2. FFmpeg Direct Relay Example'}
           </h2>
@@ -50,3 +50,5 @@ export const LearnCenterPage: React.FC = () => {
     </div>
   );
 };
+
+export default LearnCenterPage;

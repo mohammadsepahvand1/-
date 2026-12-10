@@ -27,36 +27,36 @@ export const FeaturesPage: React.FC = () => {
       titleFa: 'استودیوی پخش زنده تحت مرورگر (Web Studio)',
       titleEn: 'Browser-Based Live Studio',
       descFa:
-        'انتخاب دوربین و میکروفون، اشتراک صفحه نمایش، تصویر در تصویر، لوگو و واترمارک، بنر متنی، زیرنویس زنده، اتاق انتظار مهمانان، شمارش معکوس، اسلاید اضطراری و ضبط مستقیم بدون نصب نرم‌افزار جانبی.',
+        'انتخاب دوربین و میکروفون، اشتراک صفحه نمایش، تصویر در تصویر، لوگو و واترمارک، بنر متنی، زیرنویس زنده، اتاق انتظار مهمانان، شمارش معکوس و ضبط مستقیم بدون نصب نرم‌افزار جانبی.',
       descEn:
-        'Camera/mic switching, screen sharing, canvas scene compositor, PiP, logos, lower-thirds, scrolling tickers, failover slate, guest waiting room, and local MediaRecorder capture.',
+        'Camera/mic switching, screen sharing, canvas scene compositor, PiP, logos, lower-thirds, scrolling tickers, guest waiting room, and local MediaRecorder capture.',
     },
     {
       num: '04',
-      titleFa: 'پخش لوپ ۲۴/۷، ضبط ابری و زمان‌بندی',
-      titleEn: '24/7 Playlist Loops & Compliant Scheduler',
+      titleFa: 'ضبط ابری، S3/MinIO و پخش زمان‌بندی‌شده',
+      titleEn: 'Server Recording & Compliant Playlist Scheduler',
       descFa:
-        'ساخت کانال‌های لوپ دائمی ۲۴ ساعته از فایل‌های ویدئویی، ضبط MP4/MKV با لینک دانلود امضاشده با تاریخ انقضا، و الزام شفاف‌سازی محتوای ضبط‌شده طبق قوانین پلتفرم مقصد.',
+        'ضبط با فرمت MP4/MKV، لینک دانلود امضاشده با تاریخ انقضا، آپلود فایل‌های بزرگ، صف پلی‌لیست ترتیبی و تکراری با الزام شفاف‌سازی محتوای ضبط‌شده طبق قوانین پلتفرم مقصد.',
       descEn:
-        'Continuous 24/7 looping playlist channels, MP4/MKV cloud recordings with signed expiring URLs, and scheduled playlists honoring destination platform policies.',
+        'MP4/MKV server recordings with signed expiring URLs, chunked uploads, and scheduled playlists enforcing destination platform pre-recorded content policies.',
     },
     {
       num: '05',
-      titleFa: 'ترجمه صوتی زنده هم‌زمان (Live Translation) و Kasit AI',
-      titleEn: 'Real-Time Speech-to-Speech Live Translation & Kasit AI',
+      titleFa: 'موتور هوش مصنوعی محلی Kasit AI',
+      titleEn: 'Local-First Kasit AI Engine',
       descFa:
-        'ترجمه بلادرنگ گفتار به گفتار روی بیش از ۷۰ زبان با بازسازی صدای ۲۴kHz، رونوشت دوزبانه لحظه‌ای، خروجی زیرنویس SRT، اتصال مستقیم به استودیوی پخش و دستیار هوشمند تولید متادیتا.',
+        'طراحی‌شده برای مدل‌های متن‌باز محلی (Faster-Whisper، Vosk، Silero VAD، RNNoise، PyTorch/ONNX) جهت زیرنویس فارسی/انگلیسی/عربی، تشخیص اسپم، خلاصه‌سازی و پیشنهاد بیت‌ریت بدون وابستگی اجباری به API پولی.',
       descEn:
-        'Low-latency speech-to-speech translation across 70+ languages with 24kHz PCM voice synthesis, speaker voice mirroring or preset voices, live dual captions synced to Web Studio, and SRT export.',
+        'Designed for open-source local workers (Faster-Whisper, Vosk, Silero VAD, RNNoise) supporting Persian, English, and Arabic transcription, spam detection, and bitrate tuning.',
     },
     {
       num: '06',
-      titleFa: 'امنیت سازمانی، کلید API محدود و محافظت SSRF',
-      titleEn: 'Enterprise Security, Scoped API Keys & SSRF Guard',
+      titleFa: 'امنیت سازمانی و محافظت SSRF',
+      titleEn: 'Enterprise Security & SSRF Protection',
       descFa:
-        'رمزگذاری AES-256-GCM برای کلیدهای استریم، هش رمز عبور با Salt یکتا، کنترل دسترسی ۱۰ نقش RBAC در سطح بک‌اند، کلیدهای API با محدودیت IP و Scope، مسدودسازی کامل IPهای خصوصی و Audit Log جامع.',
+        'رمزگذاری AES-256-GCM برای کلیدهای استریم، هش رمز عبور با Salt یکتا، کنترل دسترسی RBAC در سطح بک‌اند، مسدودسازی کامل IPهای خصوصی و Metadata در RTMP سفارشی و Audit Log جامع.',
       descEn:
-        'AES-256-GCM encrypted credentials, salted password hashing, 10-role backend RBAC, IP-restricted scoped developer API keys, strict SSRF blocking, and audit logs.',
+        'AES-256-GCM encrypted credentials, salted password hashing, backend RBAC, strict SSRF blocking for custom RTMP/RTMPS/SRT endpoints, and redacted admin audit logs.',
     },
   ];
 
@@ -68,8 +68,8 @@ export const FeaturesPage: React.FC = () => {
         </h1>
         <p className="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
           {lang === 'fa'
-            ? 'یک زیرساخت کامل از استودیوی مرورگر تا کلاستر چندسروری برای پخش زنده هم‌زمان، کانال‌های ۲۴/۷، ضبط، هوش مصنوعی و درآمدزایی SaaS.'
-            : 'End-to-end live broadcast infrastructure spanning browser production, 24/7 loop channels, multi-node relay, recording, AI workers, and SaaS billing.'}
+            ? 'یک زیرساخت کامل از استودیوی مرورگر تا کلاستر چندسروری برای پخش زنده هم‌زمان، ضبط، هوش مصنوعی و درآمدزایی SaaS.'
+            : 'End-to-end live broadcast infrastructure spanning browser production, multi-node relay, recording, AI workers, and SaaS billing.'}
         </p>
       </div>
 
@@ -77,7 +77,7 @@ export const FeaturesPage: React.FC = () => {
         {sections.map((sec) => (
           <div
             key={sec.num}
-            className="rounded-xl border border-slate-200 dark:border-[#23334E] bg-white dark:bg-[#141F32] p-6 space-y-3"
+            className="rounded-2xl border border-slate-200 dark:border-[#23334E] bg-white dark:bg-[#141F32] p-6 space-y-3"
           >
             <div className="font-mono text-xs font-semibold text-[#0D9488] dark:text-[#22C6A3] tabular-nums">
               {sec.num}
@@ -111,3 +111,5 @@ export const FeaturesPage: React.FC = () => {
     </div>
   );
 };
+
+export default FeaturesPage;

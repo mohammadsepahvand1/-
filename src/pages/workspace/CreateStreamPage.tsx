@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { Check, PlusCircle } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { PLATFORMS_SEED } from '../../data/platforms';
+import { SUBSCRIPTION_PLANS_SEED } from '../../data/plans';
 import { PlatformMark } from '../../components/PlatformMark';
 import {
   AspectRatioMode,
@@ -13,11 +14,13 @@ import {
 } from '../../types/kasit';
 
 export const CreateStreamPage: React.FC = () => {
-  const { lang, apiFetch, notify, navigate } = useApp();
+  const { lang, user, apiFetch, notify, navigate } = useApp();
+  const currentPlan =
+    SUBSCRIPTION_PLANS_SEED.find((p) => p.id === user?.planId) || SUBSCRIPTION_PLANS_SEED[0];
   const [accounts, setAccounts] = useState<PlatformAccount[]>([]);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [ingestType, setIngestType] = useState<LiveStreamSession['ingestType']>('obs_rtmp');
+  const [ingestType, setIngestType] = useState<'obs_rtmp' | 'web_studio' | 'mobile_webrtc' | 'prerecorded'>('obs_rtmp');
   const [selectedAccountIds, setSelectedAccountIds] = useState<string[]>([]);
   const [resolution, setResolution] = useState<'240p' | '360p' | '480p' | '720p' | '1080p' | '1440p' | '2160p'>('1080p');
   const [fps, setFps] = useState<24 | 25 | 30 | 50 | 60>(30);
@@ -32,8 +35,6 @@ export const CreateStreamPage: React.FC = () => {
   const [adaptiveBitrate, setAdaptiveBitrate] = useState(true);
   const [recordEnabled, setRecordEnabled] = useState(true);
   const [recordFormat, setRecordFormat] = useState<'mp4' | 'mkv'>('mp4');
-  const [failoverEnabled, setFailoverEnabled] = useState(true);
-  const [failoverSlateTitle, setFailoverSlateTitle] = useState('در حال بازیابی موقت ارتباط');
   const [createdKeyOnce, setCreatedKeyOnce] = useState<string | null>(null);
 
   useEffect(() => {
@@ -81,8 +82,6 @@ export const CreateStreamPage: React.FC = () => {
           destinationIds: selectedAccountIds,
           recordEnabled,
           recordFormat,
-          failoverEnabled,
-          failoverSlateTitle,
           qualityProfile: {
             resolution,
             fps,
@@ -109,28 +108,32 @@ export const CreateStreamPage: React.FC = () => {
 
   return (
     <div className="max-w-4xl space-y-6">
-      <div>
-        <h1 className="text-xl font-bold flex items-center gap-2">
-          <PlusCircle className="w-5 h-5 text-[#22C6A3]" />
-          <span>{lang === 'fa' ? 'ساخت استریم و پروفایل کیفیت' : 'Create Multistream Session'}</span>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold">
+          {lang === 'fa' ? 'ساخت استریم و پروفایل کیفیت' : 'Create Multistream Session'}
         </h1>
-        <p className="text-xs text-slate-500 mt-1">
-          {lang === 'fa'
-            ? 'پیکربندی کدک، بیت‌ریت، نسبت تصویر و انتخاب مقصدهای پخش هم‌زمان'
-            : 'Configure encoding profile, failover slate, recording and simultaneous destinations'}
-        </p>
+        <div className="text-xs font-mono px-3 py-1.5 rounded-lg border border-slate-200 dark:border-[#23334E] bg-white dark:bg-[#141F32]">
+          {lang === 'fa' ? currentPlan.nameFa : currentPlan.nameEn} · {currentPlan.maxDestinations} dest · {currentPlan.maxResolution}
+        </div>
       </div>
 
       {createdKeyOnce && (
-        <div className="rounded-xl border border-[#22C55E]/50 bg-[#22C55E]/10 p-5 space-y-3">
+        <div className="rounded-2xl border border-[#22C55E]/50 bg-[#22C55E]/10 p-5 space-y-3">
           <div className="text-sm font-bold text-[#16A34A] dark:text-[#22C55E]">
             {lang === 'fa' ? 'استریم آماده است! کلید ورودی OBS:' : 'Stream Created! Ingest Key (shown once):'}
           </div>
-          <div className="p-3 rounded-lg bg-[#0B1220] text-[#EEF4FF] font-mono text-xs space-y-1" dir="ltr">
+          <div className="p-3 rounded-xl bg-[#0B1220] text-[#EEF4FF] font-mono text-xs space-y-1" dir="ltr">
             <div>Server: rtmp://ingest.kasitstream.local/live</div>
             <div>Stream Key: {createdKeyOnce}</div>
           </div>
           <div className="flex gap-3">
+            <button
+              type="button"
+              onClick={() => navigator.clipboard?.writeText(createdKeyOnce)}
+              className="px-4 py-2 rounded-lg border border-[#22C55E] text-[#16A34A] dark:text-[#22C55E] text-xs font-semibold"
+            >
+              {lang === 'fa' ? 'کپی کلید ورودی' : 'Copy Ingest Key'}
+            </button>
             <button
               type="button"
               onClick={() => navigate('/app/streams')}
@@ -144,7 +147,7 @@ export const CreateStreamPage: React.FC = () => {
 
       <form
         onSubmit={handleSubmit}
-        className="rounded-xl border border-slate-200 dark:border-[#23334E] bg-white dark:bg-[#141F32] p-6 space-y-5"
+        className="rounded-2xl border border-slate-200 dark:border-[#23334E] bg-white dark:bg-[#141F32] p-6 space-y-5"
       >
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
@@ -154,15 +157,15 @@ export const CreateStreamPage: React.FC = () => {
               required
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full px-3.5 py-2 rounded-lg border border-slate-300 dark:border-[#23334E] bg-[#F8FAFC] dark:bg-[#0B1220] text-sm"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-[#23334E] bg-[#F8FAFC] dark:bg-[#0B1220] text-sm"
             />
           </div>
           <div>
             <label className="block text-xs font-medium mb-1">{lang === 'fa' ? 'منبع ورودی' : 'Ingest Source'}</label>
             <select
               value={ingestType}
-              onChange={(e) => setIngestType(e.target.value as LiveStreamSession['ingestType'])}
-              className="w-full px-3.5 py-2 rounded-lg border border-slate-300 dark:border-[#23334E] bg-[#F8FAFC] dark:bg-[#0B1220] text-sm"
+              onChange={(e) => setIngestType(e.target.value as typeof ingestType)}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-[#23334E] bg-[#F8FAFC] dark:bg-[#0B1220] text-sm"
             >
               <option value="obs_rtmp">OBS / FFmpeg (RTMP)</option>
               <option value="web_studio">Kasit Browser Web Studio</option>
@@ -173,13 +176,15 @@ export const CreateStreamPage: React.FC = () => {
         </div>
 
         <div>
-          <label className="block text-xs font-medium mb-1">{lang === 'fa' ? 'توضیحات پخش (اختیاری)' : 'Description (optional)'}</label>
-          <input
-            type="text"
+          <label className="block text-xs font-medium mb-1">
+            {lang === 'fa' ? 'توضیحات پخش (اختیاری)' : 'Broadcast Description (optional)'}
+          </label>
+          <textarea
+            rows={2}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            placeholder={lang === 'fa' ? 'شرح کوتاه برای آرشیو و تیم تولید' : 'Short notes for operators'}
-            className="w-full px-3.5 py-2 rounded-lg border border-slate-300 dark:border-[#23334E] bg-[#F8FAFC] dark:bg-[#0B1220] text-sm"
+            placeholder={lang === 'fa' ? 'خلاصه برنامه، موضوع یا لینک‌های مرتبط...' : 'Session description or show notes...'}
+            className="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-[#23334E] bg-[#F8FAFC] dark:bg-[#0B1220] text-sm"
           />
         </div>
 
@@ -218,7 +223,7 @@ export const CreateStreamPage: React.FC = () => {
                 max={50000}
                 value={videoBitrateKbps}
                 onChange={(e) => setVideoBitrateKbps(Number(e.target.value))}
-                className="w-full px-2.5 py-2 rounded-lg border border-slate-300 dark:border-[#23334E] bg-[#F8FAFC] dark:bg-[#0B1220] font-mono tabular-nums"
+                className="w-full px-2.5 py-2 rounded-lg border border-slate-300 dark:border-[#23334E] bg-[#F8FAFC] dark:bg-[#0B1220] font-mono"
               />
             </div>
             <div>
@@ -229,7 +234,7 @@ export const CreateStreamPage: React.FC = () => {
                 max={320}
                 value={audioBitrateKbps}
                 onChange={(e) => setAudioBitrateKbps(Number(e.target.value))}
-                className="w-full px-2.5 py-2 rounded-lg border border-slate-300 dark:border-[#23334E] bg-[#F8FAFC] dark:bg-[#0B1220] font-mono tabular-nums"
+                className="w-full px-2.5 py-2 rounded-lg border border-slate-300 dark:border-[#23334E] bg-[#F8FAFC] dark:bg-[#0B1220] font-mono"
               />
             </div>
             <div>
@@ -330,42 +335,15 @@ export const CreateStreamPage: React.FC = () => {
                 max={5}
                 value={keyframeIntervalSec}
                 onChange={(e) => setKeyframeIntervalSec(Number(e.target.value))}
-                className="w-14 px-2 py-1 rounded-md border border-slate-300 dark:border-[#23334E] bg-[#F8FAFC] dark:bg-[#0B1220] font-mono tabular-nums"
+                className="w-14 px-2 py-1 rounded-md border border-slate-300 dark:border-[#23334E] bg-[#F8FAFC] dark:bg-[#0B1220] font-mono"
               />
             </label>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 text-xs">
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={failoverEnabled}
-                onChange={(e) => setFailoverEnabled(e.target.checked)}
-                className="accent-[#22C6A3]"
-              />
-              <span>
-                {lang === 'fa'
-                  ? 'اسلاید اضطراری خودکار هنگام قطع ورودی (Failover Slate)'
-                  : 'Enable Failover Standby Slate'}
-              </span>
-            </label>
-            {failoverEnabled && (
-              <input
-                type="text"
-                value={failoverSlateTitle}
-                onChange={(e) => setFailoverSlateTitle(e.target.value)}
-                placeholder={lang === 'fa' ? 'متن اسلاید اضطراری' : 'Failover banner title'}
-                className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-[#23334E] bg-[#F8FAFC] dark:bg-[#0B1220]"
-              />
-            )}
           </div>
         </div>
 
         <div className="pt-2 border-t border-slate-200 dark:border-[#23334E] space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold">
-              {lang === 'fa' ? 'انتخاب مقصدهای پخش هم‌زمان' : 'Select Multistream Destinations'}
-            </h2>
+            <h2 className="text-sm font-bold">{lang === 'fa' ? 'انتخاب مقصدهای پخش هم‌زمان' : 'Select Multistream Destinations'}</h2>
             <button
               type="button"
               onClick={() => navigate('/app/destinations')}
@@ -409,7 +387,7 @@ export const CreateStreamPage: React.FC = () => {
           )}
 
           {warnings.length > 0 && (
-            <div className="p-3 rounded-lg border border-amber-500/40 bg-amber-500/10 space-y-1 text-xs text-amber-800 dark:text-amber-200">
+            <div className="p-3 rounded-xl border border-amber-500/40 bg-amber-500/10 space-y-1 text-xs text-amber-800 dark:text-amber-200">
               {warnings.map((w, i) => (
                 <div key={i}>{w}</div>
               ))}
@@ -419,7 +397,7 @@ export const CreateStreamPage: React.FC = () => {
 
         <button
           type="submit"
-          className="px-6 py-2.5 rounded-lg bg-[#0D9488] dark:bg-[#22C6A3] text-white dark:text-[#06211B] text-sm font-semibold"
+          className="px-6 py-2.5 rounded-xl bg-[#0D9488] dark:bg-[#22C6A3] text-white dark:text-[#06211B] text-sm font-semibold"
         >
           {lang === 'fa' ? 'ایجاد استریم' : 'Create Stream'}
         </button>
@@ -427,3 +405,5 @@ export const CreateStreamPage: React.FC = () => {
     </div>
   );
 };
+
+export default CreateStreamPage;

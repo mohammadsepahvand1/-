@@ -66,3 +66,5 @@ export const ErrorStatePage: React.FC<{ code: '403' | '404' | '429' | '500' | 'm
     </div>
   );
 };
+
+export default ErrorStatePage;

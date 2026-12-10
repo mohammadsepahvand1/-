@@ -1,10 +1,9 @@
-import { CurrencyDisplay, LanguageCode, TrialActivationMode, TrialActivationStatus } from '../types/kasit';
+import { CurrencyDisplay, LanguageCode } from '../types/kasit';
 
 export function formatMoney(
   amountRial: number,
   display: CurrencyDisplay,
-  lang: LanguageCode,
-  usdToRialRate = 700000
+  lang: LanguageCode
 ): string {
   if (amountRial === 0) {
     return lang === 'fa' ? 'رایگان' : lang === 'ar' ? 'مجاني' : 'Free';
@@ -16,119 +15,13 @@ export function formatMoney(
     return lang === 'fa' ? `${formatted} تومان` : lang === 'ar' ? `${formatted} تومان` : `${formatted} Toman`;
   }
   if (display === 'usd') {
-    const rate = usdToRialRate > 0 ? usdToRialRate : 700000;
-    const usd = (amountRial / rate).toFixed(amountRial < rate ? 2 : 0);
-    const formatted = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(Number(usd));
+    // Reference conversion rate displayed cleanly; billing in Rial remains authoritative
+    const usd = (amountRial / 700000).toFixed(0);
+    const formatted = new Intl.NumberFormat('en-US').format(Number(usd));
     return `$${formatted}`;
   }
   const formatted = new Intl.NumberFormat(locale).format(amountRial);
   return lang === 'fa' ? `${formatted} ریال` : lang === 'ar' ? `${formatted} ريال` : `${formatted} IRR`;
-}
-
-export function getTrialStatusLabel(status: TrialActivationStatus | undefined, lang: LanguageCode): string {
-  switch (status) {
-    case 'active':
-      return lang === 'fa' ? 'فعال (در حال استفاده)' : 'Active';
-    case 'pending_verification':
-      return lang === 'fa' ? 'در انتظار تأیید ایمیل/موبایل' : 'Pending Verification';
-    case 'ready_to_claim':
-      return lang === 'fa' ? 'آماده فعال‌سازی' : 'Ready to Activate';
-    case 'pending_approval':
-      return lang === 'fa' ? 'در صف تایید مدیریت' : 'Pending Admin Approval';
-    case 'expired':
-      return lang === 'fa' ? 'منقضی‌شده' : 'Expired';
-    case 'converted':
-      return lang === 'fa' ? 'تبدیل‌شده به اشتراک' : 'Converted to Paid';
-    case 'revoked':
-      return lang === 'fa' ? 'لغوشده توسط مدیر' : 'Revoked';
-    case 'blocked_duplicate_ip':
-      return lang === 'fa' ? 'مسدود (تعدد IP)' : 'Blocked (Duplicate IP)';
-    case 'exempt':
-      return lang === 'fa' ? 'معاف / دسترسی مدیریتی' : 'Staff Exempt';
-    default:
-      return lang === 'fa' ? 'نامشخص' : 'Unknown';
-  }
-}
-
-export function getTrialModeLabel(mode: TrialActivationMode | undefined, lang: LanguageCode): string {
-  switch (mode) {
-    case 'auto_on_register':
-      return lang === 'fa' ? 'شروع خودکار لحظه ثبت‌نام' : 'Auto on Signup';
-    case 'after_verification':
-      return lang === 'fa' ? 'پس از تأیید ایمیل یا موبایل' : 'After Email/Phone OTP';
-    case 'on_first_stream':
-      return lang === 'fa' ? 'با کلیک کاربر یا اولین پخش' : 'On Claim or First Stream';
-    case 'manual_admin_approval':
-      return lang === 'fa' ? 'تأیید دستی مدیر سیستم' : 'Manual Admin Approval';
-    default:
-      return lang === 'fa' ? 'شروع خودکار لحظه ثبت‌نام' : 'Auto on Signup';
-  }
-}
-
-export function formatRemainingTrial(
-  trialEndsAt: string | null | undefined,
-  lang: LanguageCode,
-  trialStatus?: TrialActivationStatus
-): {
-  active: boolean;
-  expired: boolean;
-  label: string;
-} {
-  if (trialStatus === 'exempt') {
-    return { active: true, expired: false, label: lang === 'fa' ? 'دسترسی کامل سازمانی / مدیریتی' : 'Unlimited Staff Access' };
-  }
-  if (trialStatus === 'converted') {
-    return { active: true, expired: false, label: lang === 'fa' ? 'ارتقایافته به پلن پولی / بسته ساعتی' : 'Upgraded to Paid Plan' };
-  }
-  if (trialStatus === 'pending_verification') {
-    return {
-      active: false,
-      expired: false,
-      label: lang === 'fa' ? 'در انتظار تأیید ایمیل یا موبایل برای فعال‌سازی ۱ روزه' : 'Verify email or phone to activate 1-day trial',
-    };
-  }
-  if (trialStatus === 'ready_to_claim') {
-    return {
-      active: false,
-      expired: false,
-      label: lang === 'fa' ? 'اعتبار ۱ روزه آماده فعال‌سازی است' : '1-day free trial ready to activate',
-    };
-  }
-  if (trialStatus === 'pending_approval') {
-    return {
-      active: false,
-      expired: false,
-      label: lang === 'fa' ? 'در صف بررسی و تایید مدیر سیستم' : 'Awaiting admin activation approval',
-    };
-  }
-  if (trialStatus === 'revoked' || trialStatus === 'blocked_duplicate_ip') {
-    return {
-      active: false,
-      expired: true,
-      label: getTrialStatusLabel(trialStatus, lang),
-    };
-  }
-  if (!trialEndsAt) {
-    return { active: false, expired: false, label: lang === 'fa' ? 'نامحدود' : 'Unlimited' };
-  }
-  const diffMs = new Date(trialEndsAt).getTime() - Date.now();
-  if (diffMs <= 0) {
-    return {
-      active: false,
-      expired: true,
-      label: lang === 'fa' ? 'دوره ۱ روزه رایگان به پایان رسیده است' : '1-day free trial expired',
-    };
-  }
-  const hours = Math.floor(diffMs / 3600000);
-  const mins = Math.floor((diffMs % 3600000) / 60000);
-  return {
-    active: true,
-    expired: false,
-    label:
-      lang === 'fa'
-        ? `${hours} ساعت و ${mins} دقیقه از دوره رایگان باقی مانده`
-        : `${hours}h ${mins}m left in 1-day trial`,
-  };
 }
 
 export function formatNumber(value: number, lang: LanguageCode): string {

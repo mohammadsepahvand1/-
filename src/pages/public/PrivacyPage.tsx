@@ -8,7 +8,7 @@ export const PrivacyPage: React.FC = () => {
       <h1 className="text-3xl font-bold text-slate-900 dark:text-[#EEF4FF]">
         {lang === 'fa' ? 'سیاست حفظ حریم خصوصی' : 'Privacy Policy'}
       </h1>
-      <div className="rounded-xl border border-slate-200 dark:border-[#23334E] bg-white dark:bg-[#141F32] p-6 space-y-4 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
+      <div className="rounded-2xl border border-slate-200 dark:border-[#23334E] bg-white dark:bg-[#141F32] p-6 space-y-4 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
         <p>
           {lang === 'fa'
             ? '۱. کلیدهای استریم و توکن‌های دسترسی با استاندارد AES-256-GCM رمزگذاری شده و در هیچ لاگ عمومی یا گزارش مانیتورینگ ذخیره نمی‌شوند.'
@@ -24,12 +24,9 @@ export const PrivacyPage: React.FC = () => {
             ? '۳. کاربر در هر زمان می‌تواند از بخش پروفایل نسخه خروجی اطلاعات شخصی خود را دریافت کرده یا حساب کاربری خود را به‌طور کامل حذف کند.'
             : '3. Users may export their personal data or permanently delete their account from Profile settings at any time.'}
         </p>
-        <p>
-          {lang === 'fa'
-            ? '۴. کلیدهای توسعه‌دهندگان (X-API-Key) به‌صورت Hash یک‌طرفه ذخیره شده و قابلیت محدودسازی IP و لغو فوری دارند.'
-            : '4. Developer API keys (X-API-Key) are hashed with SHA-256 before storage and support IP allowlists and instant revocation.'}
-        </p>
       </div>
     </div>
   );
 };
+
+export default PrivacyPage;

@@ -1,21 +1,19 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  AlertTriangle,
   Camera,
   CameraOff,
-  Clock,
   Copy,
   Download,
   Image as ImageIcon,
-  Languages,
   Layers,
   Mic,
   MicOff,
   MonitorUp,
+  Play,
   Radio,
   Save,
-  Sliders,
   Square,
+  Trash2,
   UserCheck,
   UserPlus,
   UserX,
@@ -34,17 +32,7 @@ interface GuestEntry {
 }
 
 export const WebStudioPage: React.FC = () => {
-  const {
-    lang,
-    apiFetch,
-    notify,
-    pinnedChatComment,
-    setPinnedChatComment,
-    liveTranslatedCaption,
-    setLiveTranslatedCaption,
-    user,
-    navigate,
-  } = useApp();
+  const { lang, apiFetch, notify, pinnedChatComment, setPinnedChatComment, user, navigate } = useApp();
 
   // Hardware & Media Streams
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
@@ -72,27 +60,28 @@ export const WebStudioPage: React.FC = () => {
   );
   const [showTicker, setShowTicker] = useState(false);
   const [showWatermark, setShowWatermark] = useState(true);
-  const [showLiveCaptionOverlay, setShowLiveCaptionOverlay] = useState(true);
   const [promoBanner, setPromoBanner] = useState('');
   const [logoDataUrl, setLogoDataUrl] = useState<string | null>(null);
   const [resolutionLabel, setResolutionLabel] = useState<'720p' | '1080p'>('720p');
 
-  // Powerups: Failover Slate, Canvas Countdown Overlay, Speech Clarity, Saved Scenes
-  const [failoverActive, setFailoverActive] = useState(false);
-  const [countdownSecondsLeft, setCountdownSecondsLeft] = useState<number>(0);
-  const [countdownActive, setCountdownActive] = useState(false);
-  const [speechClarity, setSpeechClarity] = useState(true);
-  const [savedScenes, setSavedScenes] = useState<StudioScene[]>([]);
-  const [newSceneName, setNewSceneName] = useState('');
-
   // Broadcast & Recording State
   const [streams, setStreams] = useState<LiveStreamSession[]>([]);
+  const [scenes, setScenes] = useState<StudioScene[]>([]);
+  const [selectedSceneId, setSelectedSceneId] = useState<string>('');
+  const [sceneSaveName, setSceneSaveName] = useState('');
   const [selectedStreamId, setSelectedStreamId] = useState<string>('');
   const [countdown, setCountdown] = useState<number | null>(null);
   const [isLive, setIsLive] = useState(false);
   const [liveSeconds, setLiveSeconds] = useState(0);
   const [isRecordingLocal, setIsRecordingLocal] = useState(false);
   const [recordedBlobUrl, setRecordedBlobUrl] = useState<string | null>(null);
+  const [guestRoomParam] = useState<string | null>(() => {
+    try {
+      return new URLSearchParams(window.location.search).get('guest');
+    } catch {
+      return null;
+    }
+  });
 
   // Guests Waiting Room
   const [guests, setGuests] = useState<GuestEntry[]>([]);
@@ -111,6 +100,14 @@ export const WebStudioPage: React.FC = () => {
   const recordedChunksRef = useRef<Blob[]>([]);
   const tickerOffsetRef = useRef<number>(0);
 
+  useEffect(() => {
+    if (user?.fullName) {
+      setLowerThirdTitle((prev) =>
+        prev === 'مجری برنامه' || prev === 'Studio Host' ? user.fullName : prev
+      );
+    }
+  }, [user]);
+
   const loadStudioMeta = useCallback(async () => {
     if (!user) return;
     try {
@@ -122,10 +119,9 @@ export const WebStudioPage: React.FC = () => {
       setStreams(sRes.streams || []);
       if (sRes.streams?.length && !selectedStreamId) {
         setSelectedStreamId(sRes.streams[0].id);
-        setFailoverActive(Boolean(sRes.streams[0].isFailoverActive));
       }
       setGuests(gRes.guests || []);
-      setSavedScenes(scRes.scenes || []);
+      setScenes(scRes.scenes || []);
     } catch {
       // Unauthenticated preview mode still works locally
     }
@@ -150,18 +146,6 @@ export const WebStudioPage: React.FC = () => {
     const id = setInterval(() => setLiveSeconds((s) => s + 1), 1000);
     return () => clearInterval(id);
   }, [isLive]);
-
-  // Countdown overlay timer
-  useEffect(() => {
-    if (!countdownActive || countdownSecondsLeft <= 0) {
-      if (countdownActive && countdownSecondsLeft <= 0) setCountdownActive(false);
-      return;
-    }
-    const id = setInterval(() => {
-      setCountdownSecondsLeft((s) => Math.max(0, s - 1));
-    }, 1000);
-    return () => clearInterval(id);
-  }, [countdownActive, countdownSecondsLeft]);
 
   const requestCameraAndMic = async () => {
     try {
@@ -192,20 +176,12 @@ export const WebStudioPage: React.FC = () => {
       const ctx = new AudioCtx();
       audioCtxRef.current = ctx;
       const source = ctx.createMediaStreamSource(stream);
-      const highpass = ctx.createBiquadFilter();
-      highpass.type = 'highpass';
-      highpass.frequency.value = speechClarity ? 90 : 10;
-      const compressor = ctx.createDynamicsCompressor();
-      compressor.threshold.value = speechClarity ? -24 : 0;
-      compressor.ratio.value = speechClarity ? 4 : 1;
       const gainNode = ctx.createGain();
       gainNode.gain.value = micMuted ? 0 : micGain;
       gainNodeRef.current = gainNode;
       const analyser = ctx.createAnalyser();
       analyser.fftSize = 256;
-      source.connect(highpass);
-      highpass.connect(compressor);
-      compressor.connect(gainNode);
+      source.connect(gainNode);
       gainNode.connect(analyser);
 
       const dataArr = new Uint8Array(analyser.frequencyBinCount);
@@ -431,23 +407,6 @@ export const WebStudioPage: React.FC = () => {
         ctx.fillText(lowerThirdSub.slice(0, 50), 46, ltY + 49);
       }
 
-      // Live Speech-to-Speech Translated Subtitle Overlay
-      if (showLiveCaptionOverlay && liveTranslatedCaption?.text.trim()) {
-        const capText = liveTranslatedCaption.text.trim().slice(-110);
-        const capY = showTicker ? h - 86 : h - 54;
-        const capW = Math.min(w - 96, 860);
-        const capX = (w - capW) / 2;
-        ctx.fillStyle = 'rgba(11, 18, 32, 0.90)';
-        ctx.fillRect(capX, capY, capW, 40);
-        ctx.strokeStyle = 'rgba(34, 198, 163, 0.7)';
-        ctx.lineWidth = 1.5;
-        ctx.strokeRect(capX, capY, capW, 40);
-        ctx.fillStyle = '#EEF4FF';
-        ctx.font = '600 16px Vazirmatn, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(capText, w / 2, capY + 25);
-      }
-
       // Scrolling Ticker
       if (showTicker && tickerText.trim()) {
         ctx.fillStyle = '#0B1220';
@@ -459,47 +418,6 @@ export const WebStudioPage: React.FC = () => {
         ctx.fillText(tickerText, w - tickerOffsetRef.current, h - 11);
       }
 
-      // Live Countdown Overlay (Top-Right)
-      if (countdownActive && countdownSecondsLeft > 0) {
-        const mins = String(Math.floor(countdownSecondsLeft / 60)).padStart(2, '0');
-        const secs = String(countdownSecondsLeft % 60).padStart(2, '0');
-        ctx.fillStyle = 'rgba(11, 18, 32, 0.86)';
-        ctx.fillRect(w - 190, 24, 166, 48);
-        ctx.strokeStyle = '#38BDF8';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(w - 190, 24, 166, 48);
-        ctx.fillStyle = '#38BDF8';
-        ctx.font = '700 22px "JetBrains Mono", monospace';
-        ctx.textAlign = 'center';
-        ctx.fillText(`${mins}:${secs}`, w - 107, 56);
-      }
-
-      // Failover Standby Slate Overlay
-      if (failoverActive) {
-        ctx.fillStyle = 'rgba(11, 18, 32, 0.96)';
-        ctx.fillRect(0, 0, w, h);
-        ctx.strokeStyle = '#F59E0B';
-        ctx.lineWidth = 4;
-        ctx.strokeRect(24, 24, w - 48, h - 48);
-        ctx.fillStyle = '#F59E0B';
-        ctx.font = '700 26px Vazirmatn, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(
-          lang === 'fa' ? 'حالت اسلاید اضطراری فعال است (Standby Slate)' : 'FAILOVER STANDBY SLATE ACTIVE',
-          w / 2,
-          h / 2 - 14
-        );
-        ctx.fillStyle = '#CBD5E1';
-        ctx.font = '500 17px Vazirmatn, sans-serif';
-        ctx.fillText(
-          lang === 'fa'
-            ? 'ارتباط اصلی در حال بازیابی است — پخش تا لحظاتی دیگر ادامه می‌یابد'
-            : 'Recovering primary uplink — broadcast resumes shortly',
-          w / 2,
-          h / 2 + 24
-        );
-      }
-
       rafId = requestAnimationFrame(renderFrame);
     };
 
@@ -508,19 +426,14 @@ export const WebStudioPage: React.FC = () => {
   }, [
     aspectRatio,
     camActive,
-    countdownActive,
-    countdownSecondsLeft,
-    failoverActive,
     lang,
     layout,
-    liveTranslatedCaption,
     logoDataUrl,
     lowerThirdSub,
     lowerThirdTitle,
     pinnedChatComment,
     promoBanner,
     screenActive,
-    showLiveCaptionOverlay,
     showLowerThird,
     showTicker,
     showWatermark,
@@ -620,39 +533,40 @@ export const WebStudioPage: React.FC = () => {
     }
   };
 
-  const toggleFailoverSlate = async () => {
-    const next = !failoverActive;
-    setFailoverActive(next);
-    if (user && selectedStreamId) {
-      try {
-        await apiFetch(`/api/v1/streams/${selectedStreamId}/failover`, {
-          method: 'POST',
-          body: JSON.stringify({ active: next }),
-        });
-      } catch {
-        // local slate preview still toggles
-      }
+  const deleteGuest = async (id: string) => {
+    try {
+      await apiFetch(`/api/v1/studio/guests/${id}`, { method: 'DELETE' });
+      setGuests((prev) => prev.filter((g) => g.id !== id));
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Error', 'error');
     }
-    notify(
-      next
-        ? lang === 'fa'
-          ? 'اسلاید اضطراری (Failover Slate) فعال شد.'
-          : 'Failover Standby Slate enabled.'
-        : lang === 'fa'
-        ? 'اسلاید اضطراری غیرفعال شد.'
-        : 'Failover Standby Slate cleared.',
-      next ? 'warning' : 'info'
-    );
+  };
+
+  const applyScenePreset = (sceneId: string) => {
+    setSelectedSceneId(sceneId);
+    const sc = scenes.find((item) => item.id === sceneId);
+    if (!sc) return;
+    setLayout(sc.layout);
+    setAspectRatio(sc.aspectRatio);
+    setVirtualBg(sc.virtualBgMode);
+    if (sc.lowerThirdTitle) setLowerThirdTitle(sc.lowerThirdTitle);
+    if (sc.lowerThirdSubtitle) setLowerThirdSub(sc.lowerThirdSubtitle);
+    if (sc.tickerText) {
+      setTickerText(sc.tickerText);
+      setShowTicker(true);
+    }
+    setShowWatermark(sc.showWatermark);
+    notify(lang === 'fa' ? `صحنه «${sc.name}» اعمال شد.` : `Scene "${sc.name}" applied.`, 'info');
   };
 
   const saveCurrentScene = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user || !newSceneName.trim()) return;
+    if (!user || !sceneSaveName.trim()) return;
     try {
       const res = await apiFetch<{ scene: StudioScene }>('/api/v1/studio/scenes', {
         method: 'POST',
         body: JSON.stringify({
-          name: newSceneName,
+          name: sceneSaveName.trim(),
           layout,
           aspectRatio,
           lowerThirdTitle,
@@ -662,23 +576,13 @@ export const WebStudioPage: React.FC = () => {
           virtualBgMode: virtualBg,
         }),
       });
-      setSavedScenes((prev) => [...prev, res.scene]);
-      setNewSceneName('');
-      notify(lang === 'fa' ? 'پریست صحنه در استودیو ذخیره شد.' : 'Studio scene saved.', 'success');
+      setScenes((prev) => [...prev, res.scene]);
+      setSelectedSceneId(res.scene.id);
+      setSceneSaveName('');
+      notify(lang === 'fa' ? 'صحنه فعلی ذخیره شد.' : 'Current scene saved.', 'success');
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Error', 'error');
     }
-  };
-
-  const applySavedScene = (sc: StudioScene) => {
-    setLayout(sc.layout);
-    setAspectRatio(sc.aspectRatio);
-    setLowerThirdTitle(sc.lowerThirdTitle);
-    setLowerThirdSub(sc.lowerThirdSubtitle);
-    setTickerText(sc.tickerText);
-    setShowWatermark(sc.showWatermark);
-    setVirtualBg(sc.virtualBgMode);
-    notify(lang === 'fa' ? `صحنه «${sc.name}» اعمال شد.` : `Scene "${sc.name}" applied.`, 'info');
   };
 
   const videoDevices = devices.filter((d) => d.kind === 'videoinput');
@@ -689,6 +593,17 @@ export const WebStudioPage: React.FC = () => {
       {/* Hidden source video elements for Canvas compositor */}
       <video ref={camVideoRef} muted playsInline className="hidden" />
       <video ref={screenVideoRef} muted playsInline className="hidden" />
+
+      {guestRoomParam && (
+        <div className="rounded-xl border border-[#38BDF8]/40 bg-[#38BDF8]/10 px-4 py-3 text-xs flex flex-wrap items-center justify-between gap-2">
+          <span>
+            {lang === 'fa'
+              ? `شما از طریق لینک دعوت وارد اتاق مهمان استودیو شده‌اید (کد اتاق: ${guestRoomParam}). دوربین و میکروفون خود را فعال کنید.`
+              : `Joined Studio Guest Room (${guestRoomParam}). Enable your camera and microphone below.`}
+          </span>
+          <span className="font-mono font-bold text-[#38BDF8]">{guestRoomParam}</span>
+        </div>
+      )}
 
       {/* Top Studio Control Bar */}
       <div className="rounded-2xl border border-slate-200 dark:border-[#23334E] bg-white dark:bg-[#141F32] p-4 flex flex-wrap items-center justify-between gap-4">
@@ -754,17 +669,6 @@ export const WebStudioPage: React.FC = () => {
               LIVE · {String(Math.floor(liveSeconds / 60)).padStart(2, '0')}:
               {String(liveSeconds % 60).padStart(2, '0')}
             </span>
-          )}
-
-          {user && (
-            <button
-              type="button"
-              onClick={() => navigate('/app/live-translate')}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-300 dark:border-[#23334E] text-xs font-medium hover:border-[#22C6A3]"
-            >
-              <Languages className="w-3.5 h-3.5 text-[#22C6A3]" />
-              <span>{lang === 'fa' ? 'مترجم صوتی زنده' : 'Live Translation'}</span>
-            </button>
           )}
 
           {!isRecordingLocal ? (
@@ -883,32 +787,6 @@ export const WebStudioPage: React.FC = () => {
                 <MonitorUp className="w-4 h-4" />
                 <span>{screenActive ? (lang === 'fa' ? 'توقف اشتراک صفحه' : 'Stop Screen') : (lang === 'fa' ? 'اشتراک صفحه / پنجره' : 'Share Screen')}</span>
               </button>
-
-              <button
-                type="button"
-                onClick={() => setSpeechClarity((v) => !v)}
-                className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-medium ${
-                  speechClarity
-                    ? 'border-[#22C6A3] bg-[#22C6A3]/10 text-[#0D9488] dark:text-[#22C6A3]'
-                    : 'border-slate-300 dark:border-[#23334E]'
-                }`}
-              >
-                <Sliders className="w-3.5 h-3.5" />
-                <span>{lang === 'fa' ? 'فیلتر وضوح صدا' : 'Voice Gate'}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={toggleFailoverSlate}
-                className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-semibold ${
-                  failoverActive
-                    ? 'border-amber-500 bg-amber-500/20 text-amber-500'
-                    : 'border-slate-300 dark:border-[#23334E] text-slate-600 dark:text-slate-300'
-                }`}
-              >
-                <AlertTriangle className="w-3.5 h-3.5" />
-                <span>{lang === 'fa' ? 'اسلاید اضطراری' : 'Failover Slate'}</span>
-              </button>
             </div>
 
             {/* Real Audio Level Meter */}
@@ -1018,73 +896,40 @@ export const WebStudioPage: React.FC = () => {
               ))}
             </div>
 
-            {/* Countdown Timer & Saved Scene Presets */}
-            <div className="pt-2 border-t border-slate-200 dark:border-[#23334E] space-y-2">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold flex items-center gap-1.5">
-                  <Clock className="w-3.5 h-3.5 text-[#38BDF8]" />
-                  <span>{lang === 'fa' ? 'شمارش معکوس روی تصویر' : 'Stream Countdown Overlay'}</span>
-                </span>
-                {countdownActive && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCountdownActive(false);
-                      setCountdownSecondsLeft(0);
-                    }}
-                    className="text-[#EF4444] font-semibold"
+            {user && (
+              <div className="pt-2 border-t border-slate-100 dark:border-[#23334E] space-y-2 text-xs">
+                {scenes.length > 0 && (
+                  <select
+                    value={selectedSceneId}
+                    onChange={(e) => applyScenePreset(e.target.value)}
+                    className="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-[#23334E] bg-[#F8FAFC] dark:bg-[#0B1220]"
                   >
-                    {lang === 'fa' ? 'توقف' : 'Clear'}
-                  </button>
+                    <option value="">{lang === 'fa' ? 'اعمال صحنه ذخیره‌شده...' : 'Load saved scene...'}</option>
+                    {scenes.map((sc) => (
+                      <option key={sc.id} value={sc.id}>
+                        {sc.name} ({sc.layout} · {sc.aspectRatio})
+                      </option>
+                    ))}
+                  </select>
                 )}
-              </div>
-              <div className="flex gap-1.5 text-xs">
-                {[60, 300, 600].map((sec) => (
-                  <button
-                    key={sec}
-                    type="button"
-                    onClick={() => {
-                      setCountdownSecondsLeft(sec);
-                      setCountdownActive(true);
-                    }}
-                    className="flex-1 py-1.5 rounded-lg border border-slate-200 dark:border-[#23334E] font-mono hover:border-[#38BDF8]"
-                  >
-                    {sec / 60}m
-                  </button>
-                ))}
-              </div>
-              {user && (
-                <form onSubmit={saveCurrentScene} className="flex gap-1.5 pt-1">
+                <form onSubmit={saveCurrentScene} className="flex gap-1.5">
                   <input
                     type="text"
-                    value={newSceneName}
-                    onChange={(e) => setNewSceneName(e.target.value)}
-                    placeholder={lang === 'fa' ? 'ذخیره صحنه فعلی...' : 'Save scene preset...'}
-                    className="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-[#23334E] bg-[#F8FAFC] dark:bg-[#0B1220] text-xs"
+                    value={sceneSaveName}
+                    onChange={(e) => setSceneSaveName(e.target.value)}
+                    placeholder={lang === 'fa' ? 'ذخیره به عنوان صحنه...' : 'Save preset name...'}
+                    className="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-[#23334E] bg-[#F8FAFC] dark:bg-[#0B1220]"
                   />
                   <button
                     type="submit"
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#0D9488] dark:bg-[#22C6A3] text-white dark:text-[#06211B] text-xs font-semibold"
+                    className="px-2.5 py-1.5 rounded-lg border border-[#22C6A3] text-[#0D9488] dark:text-[#22C6A3] font-semibold inline-flex items-center gap-1"
                   >
                     <Save className="w-3.5 h-3.5" />
+                    <span>{lang === 'fa' ? 'ذخیره' : 'Save'}</span>
                   </button>
                 </form>
-              )}
-              {savedScenes.length > 0 && (
-                <div className="flex flex-wrap gap-1.5 pt-1">
-                  {savedScenes.map((sc) => (
-                    <button
-                      key={sc.id}
-                      type="button"
-                      onClick={() => applySavedScene(sc)}
-                      className="px-2.5 py-1 rounded-md border border-slate-200 dark:border-[#23334E] text-[11px] font-medium hover:border-[#22C6A3]"
-                    >
-                      {sc.name}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
+              </div>
+            )}
           </div>
 
           {/* Overlays: Lower-Third, Banner, Ticker, Logo */}
@@ -1147,15 +992,6 @@ export const WebStudioPage: React.FC = () => {
                 />
                 <span>{lang === 'fa' ? 'واترمارک' : 'Watermark'}</span>
               </label>
-              <label className="flex items-center gap-1.5 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={showLiveCaptionOverlay}
-                  onChange={(e) => setShowLiveCaptionOverlay(e.target.checked)}
-                  className="accent-[#22C6A3]"
-                />
-                <span>{lang === 'fa' ? 'زیرنویس ترجمه زنده' : 'Live Translation Captions'}</span>
-              </label>
             </div>
 
             <label className="flex items-center gap-2 px-3 py-2 rounded-lg border border-dashed border-slate-300 dark:border-[#23334E] text-xs cursor-pointer hover:border-[#22C6A3]">
@@ -1172,21 +1008,6 @@ export const WebStudioPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setPinnedChatComment(null)}
-                  className="text-[#EF4444] shrink-0"
-                >
-                  ×
-                </button>
-              </div>
-            )}
-
-            {liveTranslatedCaption && (
-              <div className="p-2.5 rounded-lg border border-[#22C6A3]/40 bg-[#22C6A3]/10 text-xs flex items-center justify-between gap-2">
-                <span className="truncate">
-                  {lang === 'fa' ? 'زیرنویس ترجمه:' : 'Live Translation:'} {liveTranslatedCaption.text}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setLiveTranslatedCaption(null)}
                   className="text-[#EF4444] shrink-0"
                 >
                   ×
@@ -1264,10 +1085,18 @@ export const WebStudioPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => updateGuest(g.id, { status: 'removed' })}
-                      className="p-1 text-[#EF4444]"
-                      title="Remove"
+                      className="p-1 text-amber-500"
+                      title="Remove from stage"
                     >
                       <UserX className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => deleteGuest(g.id)}
+                      className="p-1 text-[#EF4444]"
+                      title="Delete invite"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
                     </button>
                   </div>
                 </div>

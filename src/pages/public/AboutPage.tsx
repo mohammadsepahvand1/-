@@ -8,7 +8,7 @@ export const AboutPage: React.FC = () => {
       <h1 className="text-3xl font-bold text-slate-900 dark:text-[#EEF4FF]">
         {lang === 'fa' ? 'درباره کاسیت استریم و Kasit AI' : 'About Kasit Stream & Kasit AI'}
       </h1>
-      <div className="rounded-xl border border-slate-200 dark:border-[#23334E] bg-white dark:bg-[#141F32] p-6 space-y-4 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
+      <div className="rounded-2xl border border-slate-200 dark:border-[#23334E] bg-white dark:bg-[#141F32] p-6 space-y-4 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
         <p>
           {lang === 'fa'
             ? 'کاسیت استریم (Kasit Stream v1.0.0) محصول تخصصی شرکت Kasit AI با شعار «یک پخش، هزاران مخاطب» است که برای حذف پیچیدگی ارسال هم‌زمان ویدئوی زنده به پلتفرم‌های ایرانی و بین‌المللی طراحی شده است.'
@@ -26,3 +26,5 @@ export const AboutPage: React.FC = () => {
     </div>
   );
 };
+
+export default AboutPage;

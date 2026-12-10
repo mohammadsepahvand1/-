@@ -78,3 +78,5 @@ export const ServiceStatusPage: React.FC = () => {
     </div>
   );
 };
+
+export default ServiceStatusPage;

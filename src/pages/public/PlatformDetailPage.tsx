@@ -13,6 +13,7 @@ export const PlatformDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
   );
 
   useEffect(() => {
+    setPlatform(PLATFORMS_SEED.find((p) => p.slug === slug) || null);
     fetch(`/api/v1/platforms/${encodeURIComponent(slug)}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
@@ -40,7 +41,7 @@ export const PlatformDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
         <span>{lang === 'fa' ? 'بازگشت به فهرست پلتفرم‌ها' : 'Back to Platforms'}</span>
       </button>
 
-      <div className="rounded-xl border border-slate-200 dark:border-[#23334E] bg-white dark:bg-[#141F32] p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+      <div className="rounded-2xl border border-slate-200 dark:border-[#23334E] bg-white dark:bg-[#141F32] p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
         <div className="flex items-center gap-4">
           <PlatformMark slug={platform.slug} size="lg" />
           <div>
@@ -59,14 +60,7 @@ export const PlatformDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
               </span>
               <span>·</span>
               <span>
-                OAuth:{' '}
-                {platform.oauthAvailable
-                  ? lang === 'fa'
-                    ? 'پشتیبانی اختیاری'
-                    : 'Optional'
-                  : lang === 'fa'
-                  ? 'بدون نیاز (Stream Key)'
-                  : 'Stream Key Only'}
+                OAuth: {platform.oauthAvailable ? (lang === 'fa' ? 'پشتیبانی اختیاری' : 'Optional') : (lang === 'fa' ? 'بدون نیاز (Stream Key)' : 'Stream Key Only')}
               </span>
             </div>
           </div>
@@ -104,7 +98,7 @@ export const PlatformDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
       )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="rounded-xl border border-slate-200 dark:border-[#23334E] bg-white dark:bg-[#141F32] p-6 space-y-4">
+        <div className="rounded-2xl border border-slate-200 dark:border-[#23334E] bg-white dark:bg-[#141F32] p-6 space-y-4">
           <h2 className="text-base font-bold text-slate-900 dark:text-[#EEF4FF]">
             {lang === 'fa' ? 'مشخصات فنی و آدرس سرور' : 'Technical Limits & Server URL'}
           </h2>
@@ -136,7 +130,7 @@ export const PlatformDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
           </dl>
         </div>
 
-        <div className="rounded-xl border border-slate-200 dark:border-[#23334E] bg-white dark:bg-[#141F32] p-6 space-y-4">
+        <div className="rounded-2xl border border-slate-200 dark:border-[#23334E] bg-white dark:bg-[#141F32] p-6 space-y-4">
           <h2 className="text-base font-bold text-slate-900 dark:text-[#EEF4FF]">
             {lang === 'fa' ? 'راهنمای متنی و تصویری دریافت کلید استریم' : 'Step-by-Step Stream Key Guide'}
           </h2>
@@ -171,3 +165,5 @@ export const PlatformDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
     </div>
   );
 };
+
+export default PlatformDetailPage;
