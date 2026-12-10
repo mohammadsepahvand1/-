@@ -152,7 +152,7 @@ export const PlatformDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
               </div>
               <span className="text-[#22C6A3]">→</span>
               <div className="px-2.5 py-1.5 rounded-lg border border-[#22C6A3]/50 bg-[#22C6A3]/10 text-[#0D9488] dark:text-[#22C6A3]">
-                2. AES-256 Key Vault
+                {lang === 'fa' ? '۲. مسیر امن ابری' : '2. Secure Cloud Routing'}
               </div>
               <span className="text-[#38BDF8]">→</span>
               <div className="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-[#23334E] bg-white dark:bg-[#141F32]">

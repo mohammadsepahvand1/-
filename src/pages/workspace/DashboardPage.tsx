@@ -4,6 +4,7 @@ import {
   Bell,
   Calendar,
   CheckCircle2,
+  Clock,
   Copy,
   HardDrive,
   Radio,
@@ -18,8 +19,9 @@ import {
   PlatformAccount,
   RecordingItem,
   ScheduledBroadcast,
+  SubscriptionPlan,
 } from '../../types/kasit';
-import { formatBytes, formatDateTime, formatDuration } from '../../utils/formatters';
+import { formatBytes, formatDateTime, formatDuration, formatTrialRemaining } from '../../utils/formatters';
 
 export const DashboardPage: React.FC = () => {
   const { lang, t, user, apiFetch, navigate, notify, lastWsEvent, wsConnected } = useApp();
@@ -28,6 +30,7 @@ export const DashboardPage: React.FC = () => {
   const [recordings, setRecordings] = useState<RecordingItem[]>([]);
   const [schedules, setSchedules] = useState<ScheduledBroadcast[]>([]);
   const [notifications, setNotifications] = useState<Array<{ id: string; title: string; body: string; createdAt: string; read: boolean }>>([]);
+  const [plans, setPlans] = useState<SubscriptionPlan[]>(SUBSCRIPTION_PLANS_SEED);
   const [loading, setLoading] = useState(true);
   const [serverLatencyMs, setServerLatencyMs] = useState<number | null>(null);
 
@@ -35,12 +38,13 @@ export const DashboardPage: React.FC = () => {
     setLoading(true);
     try {
       const t0 = performance.now();
-      const [sRes, aRes, rRes, schRes, nRes] = await Promise.all([
+      const [sRes, aRes, rRes, schRes, nRes, pRes] = await Promise.all([
         apiFetch<{ streams: LiveStreamSession[] }>('/api/v1/streams'),
         apiFetch<{ accounts: PlatformAccount[] }>('/api/v1/platform-accounts'),
         apiFetch<{ recordings: RecordingItem[] }>('/api/v1/recordings'),
         apiFetch<{ schedules: ScheduledBroadcast[] }>('/api/v1/schedules'),
         apiFetch<{ notifications: Array<{ id: string; title: string; body: string; createdAt: string; read: boolean }> }>('/api/v1/notifications'),
+        fetch('/api/v1/subscriptions/plans').then((r) => (r.ok ? r.json() : null)),
       ]);
       setServerLatencyMs(Math.round(performance.now() - t0));
       setStreams(sRes.streams || []);
@@ -48,6 +52,7 @@ export const DashboardPage: React.FC = () => {
       setRecordings(rRes.recordings || []);
       setSchedules(schRes.schedules || []);
       setNotifications(nRes.notifications || []);
+      if (Array.isArray(pRes?.plans)) setPlans(pRes.plans);
     } catch {
       // Handled smoothly
     } finally {
@@ -66,8 +71,8 @@ export const DashboardPage: React.FC = () => {
   const totalSecondsStreamed = streams.reduce((acc, s) => acc + s.totalDurationSeconds, 0);
   const totalStorageUsed = recordings.reduce((acc, r) => acc + r.sizeBytes, 0);
   const currentLive = activeStreams[0] || null;
-  const currentPlan =
-    SUBSCRIPTION_PLANS_SEED.find((p) => p.id === user?.planId) || SUBSCRIPTION_PLANS_SEED[0];
+  const activeLookupId = user?.effectivePlanId || user?.planId;
+  const currentPlan = plans.find((p) => p.id === activeLookupId) || plans[0];
   const isVerified = Boolean(user?.emailVerified || user?.phoneVerified);
   const personalUrl = user ? `${window.location.origin}/u/${user.username}` : '';
 
@@ -103,6 +108,16 @@ export const DashboardPage: React.FC = () => {
               <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-[#0D9488]/15 dark:bg-[#22C6A3]/15 text-[#0D9488] dark:text-[#22C6A3]">
                 {lang === 'fa' ? currentPlan.nameFa : currentPlan.nameEn}
               </span>
+              {user?.isTrialActive && (
+                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#38BDF8]">
+                  <Clock className="w-3.5 h-3.5" />
+                  <span>
+                    {lang === 'fa'
+                      ? `تست ۱ روزه (${formatTrialRemaining(user.trialExpiresAt, lang)})`
+                      : `1-Day Trial (${formatTrialRemaining(user.trialExpiresAt, lang)})`}
+                  </span>
+                </span>
+              )}
               {isVerified ? (
                 <span className="inline-flex items-center gap-1 text-[11px] text-[#22C55E]">
                   <ShieldCheck className="w-3.5 h-3.5" />

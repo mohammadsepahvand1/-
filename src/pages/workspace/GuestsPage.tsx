@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Camera, CameraOff, Copy, Mic, MicOff, Trash2, UserCheck, UserPlus, UserX, Video } from 'lucide-react';
+import { Camera, CameraOff, Copy, ExternalLink, Mic, MicOff, Radio, Trash2, UserCheck, UserPlus, UserX, Video } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { formatDateTime } from '../../utils/formatters';
 
@@ -14,7 +14,7 @@ interface GuestInviteRow {
 }
 
 export const GuestsPage: React.FC = () => {
-  const { lang, t, apiFetch, notify, navigate } = useApp();
+  const { lang, t, user, apiFetch, notify, navigate } = useApp();
   const [guests, setGuests] = useState<GuestInviteRow[]>([]);
   const [guestName, setGuestName] = useState('');
 
@@ -63,14 +63,27 @@ export const GuestsPage: React.FC = () => {
           <UserPlus className="w-5 h-5 text-[#38BDF8]" />
           <span>{lang === 'fa' ? 'مدیریت اتاق مهمانان استودیو (WebRTC)' : 'Studio Guest Waiting Room'}</span>
         </h1>
-        <button
-          type="button"
-          onClick={() => navigate('/app/studio')}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[#22C6A3] text-[#0D9488] dark:text-[#22C6A3] text-xs font-semibold"
-        >
-          <Video className="w-4 h-4" />
-          <span>{lang === 'fa' ? 'ورود به استودیو' : 'Open Studio'}</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {user && (
+            <button
+              type="button"
+              onClick={() => navigate(`/watch/${user.username}`)}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[#38BDF8] text-[#38BDF8] text-xs font-semibold"
+            >
+              <Radio className="w-4 h-4" />
+              <span>{lang === 'fa' ? 'صفحه عمومی کانال' : 'Public Watch Page'}</span>
+              <ExternalLink className="w-3.5 h-3.5" />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => navigate('/app/studio')}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[#22C6A3] text-[#0D9488] dark:text-[#22C6A3] text-xs font-semibold"
+          >
+            <Video className="w-4 h-4" />
+            <span>{lang === 'fa' ? 'ورود به استودیو' : 'Open Studio'}</span>
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -121,13 +134,22 @@ export const GuestsPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => {
-                        navigator.clipboard?.writeText(`${window.location.origin}/app/studio?guest=${g.roomCode}`);
+                        navigator.clipboard?.writeText(`${window.location.origin}/join/${g.roomCode}`);
                         notify(t.common.copied, 'success');
                       }}
-                      className="p-1.5 rounded-lg border border-slate-200 dark:border-[#23334E] text-slate-500 hover:text-[#38BDF8]"
-                      title="Copy invite link"
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 dark:border-[#23334E] text-slate-600 dark:text-slate-300 hover:text-[#38BDF8] text-[11px]"
+                      title="Copy guest green-room link"
                     >
-                      <Copy className="w-3.5 h-3.5" />
+                      <Copy className="w-3 h-3" />
+                      <span>{lang === 'fa' ? 'کپی لینک اتاق' : 'Copy Join URL'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/join/${g.roomCode}`)}
+                      className="p-1.5 rounded-lg border border-slate-200 dark:border-[#23334E] text-[#38BDF8]"
+                      title="Open guest room"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
                     </button>
                     <button
                       type="button"

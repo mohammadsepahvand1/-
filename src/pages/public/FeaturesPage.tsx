@@ -51,12 +51,12 @@ export const FeaturesPage: React.FC = () => {
     },
     {
       num: '06',
-      titleFa: 'امنیت سازمانی و محافظت SSRF',
-      titleEn: 'Enterprise Security & SSRF Protection',
+      titleFa: 'حفظ حریم خصوصی و امنیت حساب',
+      titleEn: 'Account Privacy & Security',
       descFa:
-        'رمزگذاری AES-256-GCM برای کلیدهای استریم، هش رمز عبور با Salt یکتا، کنترل دسترسی RBAC در سطح بک‌اند، مسدودسازی کامل IPهای خصوصی و Metadata در RTMP سفارشی و Audit Log جامع.',
+        'محافظت کامل از کلیدهای استریم و اطلاعات حساب کاربران، تفکیک سطوح دسترسی و نظارت دقیق بر امنیت نشست‌ها در پس‌زمینه.',
       descEn:
-        'AES-256-GCM encrypted credentials, salted password hashing, backend RBAC, strict SSRF blocking for custom RTMP/RTMPS/SRT endpoints, and redacted admin audit logs.',
+        'Full protection for stream credentials and user accounts, strict access isolation, and continuous background session security.',
     },
   ];
 

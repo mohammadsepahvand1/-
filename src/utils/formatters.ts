@@ -3,7 +3,8 @@ import { CurrencyDisplay, LanguageCode } from '../types/kasit';
 export function formatMoney(
   amountRial: number,
   display: CurrencyDisplay,
-  lang: LanguageCode
+  lang: LanguageCode,
+  usdToRialRate = 700000
 ): string {
   if (amountRial === 0) {
     return lang === 'fa' ? 'رایگان' : lang === 'ar' ? 'مجاني' : 'Free';
@@ -15,13 +16,31 @@ export function formatMoney(
     return lang === 'fa' ? `${formatted} تومان` : lang === 'ar' ? `${formatted} تومان` : `${formatted} Toman`;
   }
   if (display === 'usd') {
-    // Reference conversion rate displayed cleanly; billing in Rial remains authoritative
-    const usd = (amountRial / 700000).toFixed(0);
-    const formatted = new Intl.NumberFormat('en-US').format(Number(usd));
+    const safeRate = usdToRialRate > 0 ? usdToRialRate : 700000;
+    const usd = Math.max(1, Math.round(amountRial / safeRate));
+    const formatted = new Intl.NumberFormat('en-US').format(usd);
     return `$${formatted}`;
   }
   const formatted = new Intl.NumberFormat(locale).format(amountRial);
   return lang === 'fa' ? `${formatted} ریال` : lang === 'ar' ? `${formatted} ريال` : `${formatted} IRR`;
+}
+
+export function formatTrialRemaining(expiresAt: string | null | undefined, lang: LanguageCode): string {
+  if (!expiresAt) return '';
+  const diffMs = new Date(expiresAt).getTime() - Date.now();
+  if (!Number.isFinite(diffMs) || diffMs <= 0) {
+    return lang === 'fa' ? 'پایان‌یافته' : lang === 'ar' ? 'منتهية' : 'Expired';
+  }
+  const totalMinutes = Math.max(1, Math.floor(diffMs / 60000));
+  const hours = Math.floor(totalMinutes / 60);
+  const mins = totalMinutes % 60;
+  if (lang === 'fa') {
+    return hours > 0 ? `${hours} ساعت و ${mins} دقیقه` : `${mins} دقیقه`;
+  }
+  if (lang === 'ar') {
+    return hours > 0 ? `${hours} س و ${mins} د` : `${mins} دقيقة`;
+  }
+  return hours > 0 ? `${hours}h ${mins}m` : `${mins}m`;
 }
 
 export function formatNumber(value: number, lang: LanguageCode): string {

@@ -8,7 +8,7 @@ export const ApiDocsPage: React.FC = () => {
     { method: 'POST', path: '/api/v1/auth/register', descFa: 'ثبت‌نام کاربر با ایمیل، موبایل و نام کاربری', descEn: 'Register account' },
     { method: 'POST', path: '/api/v1/auth/login', descFa: 'ورود و دریافت توکن نشست (همراه با 2FA در صورت فعال بودن)', descEn: 'Authenticate session' },
     { method: 'GET', path: '/api/v1/platforms', descFa: 'فهرست کامل پلتفرم‌های ایرانی، خارجی و زیرساختی', descEn: 'List platforms catalog' },
-    { method: 'POST', path: '/api/v1/platform-accounts', descFa: 'افزودن کانال جدید با اعتبارسنجی SSRF و رمزگذاری کلید', descEn: 'Add encrypted destination' },
+    { method: 'POST', path: '/api/v1/platform-accounts', descFa: 'افزودن کانال و مقصد پخش جدید', descEn: 'Add new destination channel' },
     { method: 'POST', path: '/api/v1/streams', descFa: 'ساخت استریم با پروفایل کیفیت و اتصال چند مقصد', descEn: 'Create multistream session' },
     { method: 'POST', path: '/api/v1/streams/:id/start', descFa: 'شروع پخش هم‌زمان روی مقصدهای فعال', descEn: 'Start relay outputs' },
     { method: 'POST', path: '/api/v1/streams/:id/destinations/:destId/toggle', descFa: 'قطع یا وصل یک مقصد بدون قطع سایر مقصدها', descEn: 'Toggle individual output' },

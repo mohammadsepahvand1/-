@@ -67,11 +67,18 @@ export const RegisterPage: React.FC = () => {
   return (
     <div className="max-w-lg mx-auto px-4 py-12">
       <div className="rounded-2xl border border-slate-200 dark:border-[#23334E] bg-white dark:bg-[#141F32] p-6 sm:p-8 space-y-5">
-        <div className="flex items-center gap-2.5">
-          <UserPlus className="w-5 h-5 text-[#22C6A3]" />
-          <h1 className="text-xl font-bold text-slate-900 dark:text-[#EEF4FF]">
-            {lang === 'fa' ? 'ثبت‌نام در کاسیت استریم' : 'Create Kasit Stream Account'}
-          </h1>
+        <div className="space-y-1.5">
+          <div className="flex items-center gap-2.5">
+            <UserPlus className="w-5 h-5 text-[#22C6A3]" />
+            <h1 className="text-xl font-bold text-slate-900 dark:text-[#EEF4FF]">
+              {lang === 'fa' ? 'ثبت‌نام در کاسیت استریم' : 'Create Kasit Stream Account'}
+            </h1>
+          </div>
+          <p className="text-xs text-[#0D9488] dark:text-[#22C6A3] font-medium">
+            {lang === 'fa'
+              ? 'هر کاربر جدید پس از ثبت‌نام، ۱ روز (۲۴ ساعت) استفاده رایگان با دسترسی کامل دریافت می‌کند.'
+              : 'Every new account automatically starts with a 1-day (24-hour) free trial.'}
+          </p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">

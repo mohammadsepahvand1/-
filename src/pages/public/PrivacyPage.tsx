@@ -11,8 +11,8 @@ export const PrivacyPage: React.FC = () => {
       <div className="rounded-2xl border border-slate-200 dark:border-[#23334E] bg-white dark:bg-[#141F32] p-6 space-y-4 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
         <p>
           {lang === 'fa'
-            ? '۱. کلیدهای استریم و توکن‌های دسترسی با استاندارد AES-256-GCM رمزگذاری شده و در هیچ لاگ عمومی یا گزارش مانیتورینگ ذخیره نمی‌شوند.'
-            : '1. Stream keys and tokens are encrypted at rest with AES-256-GCM and never written to telemetry logs.'}
+            ? '۱. کلیدهای استریم و توکن‌های دسترسی به‌صورت کاملاً محرمانه نگهداری شده و در هیچ گزارش عمومی یا لاگ مانیتورینگ ذخیره نمی‌شوند.'
+            : '1. Stream keys and tokens are stored confidentially and never written to public reports or logs.'}
         </p>
         <p>
           {lang === 'fa'

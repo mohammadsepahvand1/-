@@ -67,6 +67,15 @@ export interface LoginHistoryEntry {
   createdAt: string;
 }
 
+export type AdminPermission =
+  | 'users_view'
+  | 'users_manage'
+  | 'security'
+  | 'rates'
+  | 'finance_view'
+  | 'finance_manage'
+  | 'system';
+
 export interface UserAccount {
   id: string;
   email: string;
@@ -74,6 +83,8 @@ export interface UserAccount {
   username: string;
   fullName: string;
   role: UserRole;
+  adminPermissions?: AdminPermission[];
+  status?: 'active' | 'suspended';
   avatarUrl?: string;
   emailVerified: boolean;
   phoneVerified: boolean;
@@ -82,6 +93,14 @@ export interface UserAccount {
   currencyDisplay: CurrencyDisplay;
   consentAcceptedAt: string;
   planId: string;
+  trialStartedAt?: string | null;
+  trialExpiresAt?: string | null;
+  trialPlanId?: string | null;
+  effectivePlanId?: string;
+  isTrialActive?: boolean;
+  billingMode?: 'subscription' | 'payg';
+  channelBio?: string;
+  tipsEnabled?: boolean;
   createdAt: string;
 }
 
@@ -132,7 +151,22 @@ export interface StreamDestinationBinding {
   retryAttempts: number;
   circuitBreakerOpen: boolean;
   lastError: string | null;
+  healthStatus?: 'healthy' | 'degraded' | 'error' | 'idle';
+  latencyMs?: number | null;
+  packetLossPercent?: number | null;
+  lastHealthCheckAt?: string | null;
   customProfile?: Partial<StreamQualityProfile>;
+}
+
+export interface StreamFailoverConfig {
+  enabled: boolean;
+  graceSeconds: number;
+  mode: 'slate_loop' | 'standby_card' | 'backup_video';
+  fallbackLabel: string;
+  slateMediaFileId: string | null;
+  state: 'primary_ingest' | 'failover_engaged' | 'standby';
+  lastSwitchAt: string | null;
+  failoverCount: number;
 }
 
 export interface LiveStreamSession {
@@ -152,6 +186,8 @@ export interface LiveStreamSession {
   qualityProfile: StreamQualityProfile;
   destinations: StreamDestinationBinding[];
   assignedNodeId: string | null;
+  failover?: StreamFailoverConfig;
+  publicWatchEnabled?: boolean;
   createdAt: string;
 }
 
@@ -287,7 +323,56 @@ export interface AuditLogEntry {
   targetType: string;
   targetId: string;
   ipAddress: string;
+  severity?: 'info' | 'warning' | 'critical';
+  detail?: string;
   createdAt: string;
+}
+
+export interface FailedLoginAttempt {
+  id: string;
+  identifier: string;
+  userId: string | null;
+  ipAddress: string;
+  userAgent: string;
+  reason: 'invalid_credentials' | 'rate_limited' | 'account_suspended' | 'invalid_otp';
+  attemptCount: number;
+  isLocked: boolean;
+  lockedUntil: string | null;
+  createdAt: string;
+}
+
+export interface ActiveRateLockout {
+  rateKey: string;
+  ipAddress: string;
+  identifier: string;
+  count: number;
+  lockedUntil: string;
+}
+
+export interface AdminUserSummary extends UserAccount {
+  streamsCount: number;
+  liveStreamsCount: number;
+  destinationsCount: number;
+  activeSessionsCount: number;
+  walletBalanceRial: number;
+  lastLoginAt: string | null;
+  failedLoginCount: number;
+}
+
+export interface AdminLiveStreamSummary {
+  id: string;
+  userId: string;
+  ownerUsername: string;
+  ownerFullName: string;
+  title: string;
+  ingestType: LiveStreamSession['ingestType'];
+  status: LiveStreamSession['status'];
+  resolution: string;
+  fps: number;
+  videoBitrateKbps: number;
+  activeDestinationsCount: number;
+  startedAt: string | null;
+  assignedNodeId: string | null;
 }
 
 export interface SystemSettings {
@@ -311,6 +396,147 @@ export interface SystemSettings {
   smtpConfigured: boolean;
   smsConfigured: boolean;
   defaultRetentionDays: number;
+  freeTrialHours: number;
+  defaultTrialPlanId: string;
+  usdToRialRate: number;
+  paygRates?: PaygRatesConfig;
+  financeConfig?: {
+    minPayoutRial: number;
+    settlementNoteFa?: string;
+    settlementNoteEn?: string;
+  };
+}
+
+export interface PaygRatesConfig {
+  enabled: boolean;
+  rialPerStreamHour: number;
+  rialPerExtraDestinationHour: number;
+  rialPerGbTraffic: number;
+}
+
+export interface PaygUsageRecord {
+  id: string;
+  userId: string;
+  streamId: string;
+  streamTitle: string;
+  durationSeconds: number;
+  destinationsCount: number;
+  estimatedTrafficGb: number;
+  totalCostRial: number;
+  status: 'billed' | 'insufficient_balance';
+  createdAt: string;
+}
+
+export interface HighlightClip {
+  id: string;
+  userId: string;
+  recordingId: string;
+  streamId: string;
+  titleFa: string;
+  titleEn: string;
+  hookLine: string;
+  startSeconds: number;
+  endSeconds: number;
+  durationSeconds: number;
+  aspectRatio: '9:16' | '16:9' | '1:1';
+  includeSubtitles: boolean;
+  subtitleLang: LanguageCode;
+  engagementScore: number;
+  reason: string;
+  hashtags: string[];
+  srtContent: string;
+  status: 'ready' | 'exported';
+  createdAt: string;
+}
+
+export interface ChannelTipEntry {
+  id: string;
+  hostUserId: string;
+  senderName: string;
+  message: string;
+  amountRial: number;
+  createdAt: string;
+}
+
+export interface AdminAlertRule {
+  id: string;
+  nameFa: string;
+  nameEn: string;
+  metric: 'disk_usage_percent' | 'host_cpu_percent' | 'host_ram_percent' | 'failed_logins_15m' | 'offline_media_nodes';
+  threshold: number;
+  enabled: boolean;
+  autoAction: 'notify_only' | 'enable_maintenance' | 'lock_top_ip';
+  lastTriggeredAt: string | null;
+  triggerCount: number;
+}
+
+export interface AdminAlertIncident {
+  id: string;
+  ruleId: string;
+  ruleName: string;
+  metric: AdminAlertRule['metric'];
+  observedValue: number;
+  threshold: number;
+  severity: 'warning' | 'critical';
+  actionTaken: string;
+  acknowledged: boolean;
+  createdAt: string;
+}
+
+export interface PayoutRequest {
+  id: string;
+  userId: string;
+  username?: string;
+  fullName?: string;
+  amountRial: number;
+  shabaIban: string;
+  accountHolderName: string;
+  bankName?: string;
+  status: 'pending' | 'paid' | 'rejected';
+  referenceCode: string | null;
+  adminNote: string | null;
+  createdAt: string;
+  processedAt: string | null;
+}
+
+export interface PromoCode {
+  id: string;
+  code: string;
+  type: 'wallet_gift' | 'plan_discount';
+  bonusRial: number;
+  discountPercent: number;
+  maxUses: number;
+  usedCount: number;
+  redeemedUserIds: string[];
+  active: boolean;
+  expiresAt: string | null;
+  createdAt: string;
+}
+
+export interface AdminFinanceOverview {
+  summary: {
+    totalWalletBalancesRial: number;
+    totalCreditsRial: number;
+    totalDebitsRial: number;
+    subscriptionRevenueRial: number;
+    paygRevenueRial: number;
+    totalTipsRial: number;
+    paidPayoutsRial: number;
+    pendingPayoutsCount: number;
+    pendingPayoutsRial: number;
+  };
+  transactions: Array<WalletTransaction & { username: string; fullName: string }>;
+  paygUsageRecords: Array<PaygUsageRecord & { username: string }>;
+  payoutRequests: PayoutRequest[];
+  promoCodes: PromoCode[];
+  channelTips: Array<ChannelTipEntry & { hostUsername: string }>;
+  gateways: SystemSettings['paymentGateways'];
+  usdToRialRate: number;
+  financeConfig: {
+    minPayoutRial: number;
+    settlementNoteFa?: string;
+    settlementNoteEn?: string;
+  };
 }
 
 export type ActivityLogCategory = 'stream' | 'system' | 'security' | 'billing' | 'recording';
@@ -339,4 +565,54 @@ export interface ActivityStreamSummary {
   startedAt: string | null;
   endedAt: string | null;
   createdAt: string;
+}
+
+export interface DaemonHealthStatus {
+  id: string;
+  nameFa: string;
+  nameEn: string;
+  nameAr: string;
+  protocolOrTransport: string;
+  status: 'running' | 'idle' | 'degraded' | 'offline';
+  pid: number | null;
+  port: number | null;
+  uptimeSeconds: number;
+  memoryRssMb: number | null;
+  activeConnections: number;
+  activeWorkers: number;
+  lastHeartbeatAt: string;
+  detailFa: string;
+  detailEn: string;
+  detailAr: string;
+}
+
+export interface StorageHealthMetrics {
+  mountStatus: 'healthy' | 'warning' | 'critical' | 'unavailable';
+  diskTotalBytes: number | null;
+  diskUsedBytes: number | null;
+  diskFreeBytes: number | null;
+  diskUsagePercent: number | null;
+  recordingsBytes: number;
+  recordingsCount: number;
+  mediaFilesBytes: number;
+  mediaFilesCount: number;
+  storeDbBytes: number;
+  allocatedQuotaBytes: number;
+  retentionDays: number;
+  measuredAt: string;
+}
+
+export interface SystemDiagnosticsOverview {
+  daemons: DaemonHealthStatus[];
+  storage: StorageHealthMetrics;
+  runtime: {
+    heapUsedMb: number;
+    heapTotalMb: number;
+    rssMb: number;
+    externalMb: number;
+    loadAvg1m: number;
+    cpuCount: number;
+    uptimeSeconds: number;
+    measuredAt: string;
+  };
 }

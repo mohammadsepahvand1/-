@@ -76,8 +76,8 @@ export const DestinationsPage: React.FC = () => {
       setStreamKey('');
       notify(
         lang === 'fa'
-          ? 'مقصد استریم با کلید رمزگذاری‌شده AES-256 ذخیره شد.'
-          : 'Destination saved with AES-256 encrypted key.',
+          ? 'مقصد استریم با موفقیت ذخیره شد.'
+          : 'Destination saved successfully.',
         'success'
       );
     } catch (err) {
@@ -176,7 +176,7 @@ export const DestinationsPage: React.FC = () => {
           <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
             {lang === 'fa'
               ? 'اتصال اصلی بدون نیاز به API Key است. می‌توانید چندین کانال از یک پلتفرم (مثلاً ۲ کانال یوتیوب یا ۳ کانال آپارات) ثبت کنید.'
-              : 'Connect multiple channels per platform with encrypted Stream Keys. SSRF protection blocks private/localhost IPs.'}
+              : 'Connect multiple channels per platform directly with your Stream Keys without requiring an API Key.'}
           </p>
 
           <div>

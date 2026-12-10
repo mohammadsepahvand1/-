@@ -13,9 +13,9 @@ export const FaqPage: React.FC = () => {
     },
     {
       qFa: 'کلیدهای استریم کاربران چگونه محافظت می‌شوند؟',
-      aFa: 'تمام کلیدها با الگوریتم AES-256-GCM در سرور رمزگذاری می‌شوند، در لاگ‌ها و فایل‌های بکاپ ثبت نمی‌شوند و حتی مدیر سیستم نیز به‌صورت پیش‌فرض امکان مشاهده کلید محرمانه کاربران را ندارد.',
+      aFa: 'کلیدهای استریم کاربران به‌صورت کاملاً محرمانه در بستر ابری نگهداری می‌شوند، در گزارش‌ها و نسخه‌های پشتیبان ثبت نمی‌شوند و حتی مدیران سیستم نیز امکان مشاهده کلید محرمانه کاربران را ندارند.',
       qEn: 'How are Stream Keys protected?',
-      aEn: 'All keys are encrypted at rest with AES-256-GCM, excluded from logs and admin backups, and hidden even from system administrators.',
+      aEn: 'Stream keys are stored privately in the cloud, excluded from reports and backups, and inaccessible even to system administrators.',
     },
     {
       qFa: 'چرا برخی سرویس‌های ایرانی وضعیت «نیازمند بررسی» دارند؟',

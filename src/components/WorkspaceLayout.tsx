@@ -46,7 +46,9 @@ export const WorkspaceLayout: React.FC<{ children: React.ReactNode }> = ({ child
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const isAdmin =
-    user?.role === UserRole.SuperAdmin || user?.role === UserRole.Admin;
+    user?.role === UserRole.SuperAdmin ||
+    user?.role === UserRole.Admin ||
+    (Array.isArray(user?.adminPermissions) && user.adminPermissions.length > 0);
 
   const groups = [
     {

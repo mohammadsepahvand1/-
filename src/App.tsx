@@ -20,6 +20,8 @@ const LearnCenterPage = lazy(() => import('./pages/public/LearnCenterPage'));
 const ApiDocsPage = lazy(() => import('./pages/public/ApiDocsPage'));
 const ServiceStatusPage = lazy(() => import('./pages/public/ServiceStatusPage'));
 const ErrorStatePage = lazy(() => import('./pages/public/ErrorStatePage'));
+const GuestJoinPage = lazy(() => import('./pages/public/GuestJoinPage'));
+const PublicWatchPage = lazy(() => import('./pages/public/PublicWatchPage'));
 
 // Auth Pages (standalone code-split modules)
 const LoginPage = lazy(() => import('./pages/auth/LoginPage'));
@@ -27,6 +29,7 @@ const RegisterPage = lazy(() => import('./pages/auth/RegisterPage'));
 const ForgotPasswordPage = lazy(() => import('./pages/auth/ForgotPasswordPage'));
 const ResetPasswordPage = lazy(() => import('./pages/auth/ResetPasswordPage'));
 const VerifyAccountPage = lazy(() => import('./pages/auth/VerifyAccountPage'));
+const AdminInitPage = lazy(() => import('./pages/auth/AdminInitPage'));
 
 // Workspace Pages (standalone code-split modules)
 const DashboardPage = lazy(() => import('./pages/workspace/DashboardPage').then((m) => ({ default: m.DashboardPage })));
@@ -234,11 +237,40 @@ const AppRouter: React.FC = () => {
       </PublicLayout>
     );
   }
+  if (cleanPath === '/admin-init') {
+    return (
+      <PublicLayout>
+        <Suspense fallback={<PageLoader />}>
+          <AdminInitPage />
+        </Suspense>
+      </PublicLayout>
+    );
+  }
   if (cleanPath === '/403' || cleanPath === '/404' || cleanPath === '/429' || cleanPath === '/500' || cleanPath === '/maintenance') {
     return (
       <PublicLayout>
         <Suspense fallback={<PageLoader />}>
           <ErrorStatePage code={cleanPath.slice(1) as '403' | '404' | '429' | '500' | 'maintenance'} />
+        </Suspense>
+      </PublicLayout>
+    );
+  }
+  if (cleanPath.startsWith('/join/')) {
+    const roomCode = decodeURIComponent(cleanPath.slice('/join/'.length)).split('/')[0];
+    return (
+      <PublicLayout>
+        <Suspense fallback={<PageLoader />}>
+          <GuestJoinPage roomCode={roomCode} />
+        </Suspense>
+      </PublicLayout>
+    );
+  }
+  if (cleanPath.startsWith('/watch/')) {
+    const channelUsername = decodeURIComponent(cleanPath.slice('/watch/'.length)).split('/')[0];
+    return (
+      <PublicLayout>
+        <Suspense fallback={<PageLoader />}>
+          <PublicWatchPage username={channelUsername} />
         </Suspense>
       </PublicLayout>
     );

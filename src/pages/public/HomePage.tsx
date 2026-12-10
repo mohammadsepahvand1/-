@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -18,12 +18,24 @@ import { SUBSCRIPTION_PLANS_SEED } from '../../data/plans';
 import { formatMoney } from '../../utils/formatters';
 import { PlatformMark } from '../../components/PlatformMark';
 import { PWAInstallButton } from '../../components/PWAInstall';
-import { LanguageCode, PlatformCategory } from '../../types/kasit';
+import { LanguageCode, PlatformCategory, SubscriptionPlan } from '../../types/kasit';
 
 export const HomePage: React.FC = () => {
   const { lang, setLang, t, theme, toggleTheme, currency, navigate, user } = useApp();
   const [platformTab, setPlatformTab] = useState<'all' | PlatformCategory>('all');
   const [heroImgError, setHeroImgError] = useState(false);
+  const [plans, setPlans] = useState<SubscriptionPlan[]>(SUBSCRIPTION_PLANS_SEED);
+  const [usdRate, setUsdRate] = useState(700000);
+
+  useEffect(() => {
+    fetch('/api/v1/subscriptions/plans')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (Array.isArray(d?.plans)) setPlans(d.plans);
+        if (typeof d?.rates?.usdToRialRate === 'number') setUsdRate(d.rates.usdToRialRate);
+      })
+      .catch(() => {});
+  }, []);
 
   const ArrowIcon = lang === 'en' ? ArrowRight : ArrowLeft;
 
@@ -174,10 +186,10 @@ export const HomePage: React.FC = () => {
             },
             {
               step: '02',
-              titleFa: 'اعتبارسنجی و امنیت',
-              titleEn: 'Validation & SSRF Defense',
-              descFa: 'بررسی سلامت جریان، رمزگذاری کلیدها و فایروال خروجی',
-              descEn: 'Stream health probe, AES-256-GCM keys, strict SSRF check',
+              titleFa: 'بررسی و آماده‌سازی مسیر',
+              titleEn: 'Stream Verification',
+              descFa: 'بررسی سلامت جریان و آماده‌سازی امن مقصدهای پخش',
+              descEn: 'Automatic stream health checks and safe destination routing',
             },
             {
               step: '03',
@@ -227,7 +239,7 @@ export const HomePage: React.FC = () => {
               <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
                 {lang === 'fa'
                   ? 'اتصال مستقیم با Stream Key و Server URL بدون الزام به API Key، با امکان افزودن چندین کانال از هر پلتفرم.'
-                  : 'Connect multiple channels per platform with encrypted Stream Keys—no API Key required.'}
+                  : 'Connect multiple channels per platform directly with your Stream Keys—no API Key required.'}
               </p>
             </div>
 
@@ -355,12 +367,12 @@ export const HomePage: React.FC = () => {
               <Lock className="w-5 h-5" />
             </div>
             <h3 className="text-lg font-bold text-slate-900 dark:text-[#EEF4FF]">
-              {lang === 'fa' ? 'امنیت چندلایه و SSRF' : 'Zero-Trust Key & SSRF Security'}
+              {lang === 'fa' ? 'حفظ حریم خصوصی و امنیت حساب' : 'Account Privacy & Protection'}
             </h3>
             <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
               {lang === 'fa'
-                ? 'رمزگذاری AES-256-GCM برای تمام کلیدهای استریم، هش رمز عبور، کنترل دسترسی مالکیت منابع و مسدودسازی اتصال به IPهای داخلی در آدرس‌های سفارشی.'
-                : 'AES-256-GCM encryption at rest for all stream keys, object-level RBAC, and strict SSRF blocking on custom RTMP/RTMPS/SRT endpoints.'}
+                ? 'حفظ محرمانگی کامل کلیدهای پخش، دسترسی اختصاصی به کانال‌های شخصی و محافظت پیوسته از اطلاعات حساب در تمام مراحل پخش.'
+                : 'Full confidentiality for your stream credentials, private channel isolation, and continuous account protection.'}
             </p>
           </div>
 
@@ -432,7 +444,7 @@ export const HomePage: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {SUBSCRIPTION_PLANS_SEED.slice(0, 3).map((plan) => (
+            {plans.slice(0, 3).map((plan) => (
               <div
                 key={plan.id}
                 className="rounded-2xl border border-slate-200 dark:border-[#23334E] bg-[#F8FAFC] dark:bg-[#141F32] p-6 flex flex-col justify-between"
@@ -445,7 +457,7 @@ export const HomePage: React.FC = () => {
                     {lang === 'fa' ? plan.nameFa : plan.nameEn}
                   </h3>
                   <div className="mt-4 text-2xl font-bold font-mono tabular-nums text-[#0D9488] dark:text-[#22C6A3]">
-                    {formatMoney(plan.priceMonthlyRial, currency, lang)}
+                    {formatMoney(plan.priceMonthlyRial, currency, lang, usdRate)}
                   </div>
                   <ul className="mt-5 space-y-2.5 text-xs text-slate-600 dark:text-slate-300 border-t border-slate-200 dark:border-[#23334E] pt-4">
                     <li className="flex justify-between">

@@ -10,13 +10,15 @@ import {
   HardwareAccel,
   LiveStreamSession,
   PlatformAccount,
+  SubscriptionPlan,
   VideoCodec,
 } from '../../types/kasit';
 
 export const CreateStreamPage: React.FC = () => {
   const { lang, user, apiFetch, notify, navigate } = useApp();
+  const [plans, setPlans] = useState<SubscriptionPlan[]>(SUBSCRIPTION_PLANS_SEED);
   const currentPlan =
-    SUBSCRIPTION_PLANS_SEED.find((p) => p.id === user?.planId) || SUBSCRIPTION_PLANS_SEED[0];
+    plans.find((p) => p.id === (user?.effectivePlanId || user?.planId)) || plans[0];
   const [accounts, setAccounts] = useState<PlatformAccount[]>([]);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -40,6 +42,12 @@ export const CreateStreamPage: React.FC = () => {
   useEffect(() => {
     apiFetch<{ accounts: PlatformAccount[] }>('/api/v1/platform-accounts')
       .then((d) => setAccounts(d.accounts || []))
+      .catch(() => {});
+    fetch('/api/v1/subscriptions/plans')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (Array.isArray(d?.plans)) setPlans(d.plans);
+      })
       .catch(() => {});
   }, [apiFetch]);
 

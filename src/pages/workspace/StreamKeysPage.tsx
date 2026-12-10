@@ -77,7 +77,7 @@ export const StreamKeysPage: React.FC = () => {
         delete next[id];
         return next;
       });
-      notify(lang === 'fa' ? 'کلید جدید با AES-256 ذخیره شد.' : 'New AES-256 key saved.', 'success');
+      notify(lang === 'fa' ? 'کلید جدید با موفقیت ذخیره شد.' : 'New stream key saved.', 'success');
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Error', 'error');
     }
@@ -103,7 +103,7 @@ export const StreamKeysPage: React.FC = () => {
         <div>
           <h1 className="text-2xl font-bold flex items-center gap-2">
             <Key className="w-5 h-5 text-[#38BDF8]" />
-            <span>{lang === 'fa' ? 'گاوصندوق کلیدهای استریم (AES-256-GCM)' : 'Encrypted Stream Keys Vault'}</span>
+            <span>{lang === 'fa' ? 'مدیریت کلیدهای استریم' : 'Stream Keys Manager'}</span>
           </h1>
           <p className="text-xs text-slate-500 mt-1">
             {lang === 'fa'

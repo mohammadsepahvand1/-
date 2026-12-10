@@ -1,10 +1,19 @@
-import React, { useEffect, useState } from 'react';
-import { KeyRound, ShieldCheck } from 'lucide-react';
+import React, { useState } from 'react';
+import { KeyRound } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { UserAccount } from '../../types/kasit';
+import { UserAccount, UserRole } from '../../types/kasit';
+
+function userHasAdminAccess(u: UserAccount | null | undefined): boolean {
+  if (!u) return false;
+  return (
+    u.role === UserRole.SuperAdmin ||
+    u.role === UserRole.Admin ||
+    (Array.isArray(u.adminPermissions) && u.adminPermissions.length > 0)
+  );
+}
 
 export const LoginPage: React.FC = () => {
-  const { lang, user, navigate, setAuth, logout, apiFetch, notify } = useApp();
+  const { lang, user, navigate, setAuth, logout, notify } = useApp();
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [otpCode, setOtpCode] = useState('');
@@ -12,23 +21,8 @@ export const LoginPage: React.FC = () => {
   const [twoFactorPreview, setTwoFactorPreview] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  // First-run Super Admin setup/claim state
-  const [requiresAdminClaim, setRequiresAdminClaim] = useState(false);
-  const [claimEmail, setClaimEmail] = useState('');
-  const [claimUsername, setClaimUsername] = useState('');
-  const [claimFullName, setClaimFullName] = useState('');
-  const [claimPassword, setClaimPassword] = useState('');
-
-  useEffect(() => {
-    fetch('/api/v1/auth/bootstrap-status')
-      .then((r) => r.json())
-      .then((d) => {
-        if (d.requiresAdminClaim) setRequiresAdminClaim(true);
-      })
-      .catch(() => {});
-  }, []);
-
   if (user) {
+    const canAdmin = userHasAdminAccess(user);
     return (
       <div className="max-w-md mx-auto px-4 py-14">
         <div className="rounded-2xl border border-slate-200 dark:border-[#23334E] bg-white dark:bg-[#141F32] p-6 space-y-4 text-center">
@@ -41,10 +35,16 @@ export const LoginPage: React.FC = () => {
           <div className="flex flex-col sm:flex-row gap-3 pt-2">
             <button
               type="button"
-              onClick={() => navigate(`/u/${user.username}`)}
+              onClick={() => navigate(canAdmin ? '/app/admin' : `/u/${user.username}`)}
               className="flex-1 py-2.5 rounded-xl bg-[#0D9488] dark:bg-[#22C6A3] text-white dark:text-[#06211B] text-xs font-semibold"
             >
-              {lang === 'fa' ? 'ورود به پنل اختصاصی من' : 'Open My Personal Panel'}
+              {canAdmin
+                ? lang === 'fa'
+                  ? 'ورود به پنل مدیریت'
+                  : 'Open Admin Console'
+                : lang === 'fa'
+                ? 'ورود به پنل اختصاصی من'
+                : 'Open My Personal Panel'}
             </button>
             <button
               type="button"
@@ -73,9 +73,7 @@ export const LoginPage: React.FC = () => {
         setRequiresTwoFactor(true);
         if (data.devPreviewCode) setTwoFactorPreview(data.devPreviewCode);
         notify(
-          lang === 'fa'
-            ? 'کد تأیید دومرحله‌ای صادر شد.'
-            : 'Two-factor code required.',
+          lang === 'fa' ? 'کد تأیید دومرحله‌ای صادر شد.' : 'Two-factor code required.',
           'info'
         );
         return;
@@ -83,9 +81,14 @@ export const LoginPage: React.FC = () => {
       if (!res.ok) {
         throw new Error(data.error || 'Login failed');
       }
-      setAuth(data.token, data.user as UserAccount);
+      const signedInUser = data.user as UserAccount;
+      setAuth(data.token, signedInUser);
       notify(lang === 'fa' ? 'ورود با موفقیت انجام شد.' : 'Signed in successfully.', 'success');
-      navigate(`/u/${(data.user as UserAccount).username}`);
+      if (userHasAdminAccess(signedInUser)) {
+        navigate('/app/admin');
+      } else {
+        navigate(`/u/${signedInUser.username}`);
+      }
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Login error', 'error');
     } finally {
@@ -93,98 +96,8 @@ export const LoginPage: React.FC = () => {
     }
   };
 
-  const handleClaimAdmin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-    try {
-      const data = await apiFetch<{ token: string; user: UserAccount }>('/api/v1/auth/claim-admin', {
-        method: 'POST',
-        body: JSON.stringify({
-          email: claimEmail,
-          username: claimUsername,
-          fullName: claimFullName,
-          password: claimPassword,
-        }),
-      });
-      setAuth(data.token, data.user);
-      notify(
-        lang === 'fa'
-          ? 'حساب مدیر ارشد سیستم (Super Admin) با موفقیت ایجاد و فعال شد.'
-          : 'Super Admin account claimed successfully.',
-        'success'
-      );
-      navigate('/app/dashboard');
-    } catch (err) {
-      notify(err instanceof Error ? err.message : 'Setup error', 'error');
-    } finally {
-      setLoading(false);
-    }
-  };
-
   return (
-    <div className="max-w-lg mx-auto px-4 py-12 space-y-6">
-      {requiresAdminClaim && (
-        <div className="rounded-2xl border border-[#22C6A3]/50 bg-white dark:bg-[#141F32] p-6 space-y-4">
-          <div className="flex items-center gap-2 text-[#0D9488] dark:text-[#22C6A3] text-sm font-bold">
-            <ShieldCheck className="w-5 h-5" />
-            <span>
-              {lang === 'fa'
-                ? 'راه‌اندازی اولیه: ثبت مدیر ارشد (Super Admin)'
-                : 'First-Run Setup: Claim Super Admin'}
-            </span>
-          </div>
-          <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-            {lang === 'fa'
-              ? 'هیچ حساب مدیری در دیتابیس ثبت نشده است (فاقد رمز پیش‌فرض ناامن). برای مدیریت کل سیستم، اولین حساب Super Admin را با رمز عبور دلخواه ایجاد کنید.'
-              : 'No administrator exists yet. Create the initial Super Admin account with your own strong password.'}
-          </p>
-          <form onSubmit={handleClaimAdmin} className="space-y-3">
-            <input
-              type="text"
-              required
-              value={claimFullName}
-              onChange={(e) => setClaimFullName(e.target.value)}
-              placeholder={lang === 'fa' ? 'نام کامل مدیر' : 'Full Name'}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-[#23334E] bg-[#F8FAFC] dark:bg-[#0B1220] text-sm"
-            />
-            <div className="grid grid-cols-2 gap-3">
-              <input
-                type="text"
-                required
-                value={claimUsername}
-                onChange={(e) => setClaimUsername(e.target.value)}
-                placeholder={lang === 'fa' ? 'نام کاربری' : 'Username'}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-[#23334E] bg-[#F8FAFC] dark:bg-[#0B1220] text-sm"
-              />
-              <input
-                type="email"
-                required
-                value={claimEmail}
-                onChange={(e) => setClaimEmail(e.target.value)}
-                placeholder={lang === 'fa' ? 'ایمیل' : 'Email'}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-[#23334E] bg-[#F8FAFC] dark:bg-[#0B1220] text-sm"
-              />
-            </div>
-            <input
-              type="password"
-              required
-              minLength={8}
-              value={claimPassword}
-              onChange={(e) => setClaimPassword(e.target.value)}
-              placeholder={lang === 'fa' ? 'رمز عبور قوی (حداقل ۸ کاراکتر)' : 'Strong password (min 8 chars)'}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-[#23334E] bg-[#F8FAFC] dark:bg-[#0B1220] text-sm"
-            />
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full py-2.5 rounded-xl bg-[#0D9488] dark:bg-[#22C6A3] text-white dark:text-[#06211B] text-sm font-semibold"
-            >
-              {lang === 'fa' ? 'ایجاد حساب مدیر ارشد و ورود' : 'Create Super Admin & Sign In'}
-            </button>
-          </form>
-        </div>
-      )}
-
+    <div className="max-w-lg mx-auto px-4 py-12">
       <div className="rounded-2xl border border-slate-200 dark:border-[#23334E] bg-white dark:bg-[#141F32] p-6 sm:p-8 space-y-5">
         <div className="flex items-center gap-2.5">
           <KeyRound className="w-5 h-5 text-[#38BDF8]" />
@@ -223,7 +136,7 @@ export const LoginPage: React.FC = () => {
             <div className="space-y-2">
               {twoFactorPreview && (
                 <div className="p-2.5 rounded-lg bg-[#38BDF8]/10 border border-[#38BDF8]/30 text-xs font-mono">
-                  Dev Preview 2FA Code: <strong>{twoFactorPreview}</strong>
+                  2FA Code: <strong>{twoFactorPreview}</strong>
                 </div>
               )}
               <label className="block text-xs font-medium mb-1.5 text-[#38BDF8]">

@@ -46,8 +46,8 @@ export const CustomRtmpPage: React.FC = () => {
       setStreamKey('');
       notify(
         lang === 'fa'
-          ? 'سرور سفارشی با بررسی امنیتی SSRF ذخیره شد.'
-          : 'Custom endpoint saved after SSRF verification.',
+          ? 'سرور سفارشی با موفقیت ذخیره شد.'
+          : 'Custom endpoint saved successfully.',
         'success'
       );
     } catch (err) {
@@ -73,8 +73,8 @@ export const CustomRtmpPage: React.FC = () => {
           </h1>
           <p className="text-xs text-slate-500 mt-1">
             {lang === 'fa'
-              ? 'اتصال به Nginx-RTMP، MediaMTX، SRS، Wowza یا CDN اختصاصی با مسدودسازی خودکار IPهای داخلی (SSRF Shield).'
-              : 'Connect custom Nginx-RTMP, MediaMTX, SRS, or SRT endpoints with strict SSRF protection.'}
+              ? 'اتصال آسان به سرورهای پخش و CDN اختصاصی با بررسی خودکار سلامت نشانی مقصد.'
+              : 'Connect dedicated streaming servers and custom CDNs with automatic endpoint verification.'}
           </p>
         </div>
       </div>
