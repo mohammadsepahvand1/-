@@ -4,57 +4,76 @@ import { PublicLayout } from './components/PublicLayout';
 import { WorkspaceLayout } from './components/WorkspaceLayout';
 import { ToastContainer } from './components/ToastContainer';
 import { OfflineIndicator } from './components/PWAInstall';
+import { hasRoleAccess } from './data/roles';
+import { UserRole } from './types/kasit';
+
+// Public standalone pages
 import { HomePage } from './pages/public/HomePage';
-import {
-  AboutPage,
-  ApiDocsPage,
-  ContactPage,
-  ErrorStatePage,
-  FaqPage,
-  FeaturesPage,
-  LearnCenterPage,
-  LegalPage,
-  PlatformDetailPage,
-  PlatformsDirectoryPage,
-  PricingPage,
-  ServiceStatusPage,
-} from './pages/public/PublicPages';
-import {
-  ForgotResetPasswordPage,
-  LoginPage,
-  RegisterPage,
-  VerifyAccountPage,
-} from './pages/auth/AuthPages';
+import { FeaturesPage } from './pages/public/FeaturesPage';
+import { PlatformsDirectoryPage } from './pages/public/PlatformsDirectoryPage';
+import { PlatformDetailPage } from './pages/public/PlatformDetailPage';
+import { PricingPage } from './pages/public/PricingPage';
+import { AboutPage } from './pages/public/AboutPage';
+import { ContactPage } from './pages/public/ContactPage';
+import { FaqPage } from './pages/public/FaqPage';
+import { TermsPage } from './pages/public/TermsPage';
+import { PrivacyPage } from './pages/public/PrivacyPage';
+import { LearnCenterPage } from './pages/public/LearnCenterPage';
+import { ApiDocsPage } from './pages/public/ApiDocsPage';
+import { ServiceStatusPage } from './pages/public/ServiceStatusPage';
+import { ErrorStatePage } from './pages/public/ErrorStatePage';
+
+// Auth standalone pages
+import { LoginPage } from './pages/auth/LoginPage';
+import { RegisterPage } from './pages/auth/RegisterPage';
+import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
+import { ResetPasswordPage } from './pages/auth/ResetPasswordPage';
+import { VerifyAccountPage } from './pages/auth/VerifyAccountPage';
+
+// Core workspace standalone pages
 import { DashboardPage } from './pages/workspace/DashboardPage';
 import { WebStudioPage } from './pages/workspace/WebStudioPage';
-import {
-  CreateStreamPage,
-  DestinationsAndKeysPage,
-  StreamsManagementPage,
-} from './pages/workspace/StreamsPages';
-import {
-  RecordingsAndFilesPage,
-  ScenesManagerPage,
-  SchedulesAndCalendarPage,
-} from './pages/workspace/MediaAndSchedulePages';
-import {
-  AnalyticsAndCapacityPage,
-  KasitAIPage,
-  TeamsAndGuestsPage,
-  UnifiedChatPage,
-} from './pages/workspace/CollaborationAndAIPages';
-import {
-  BillingWorkspacePage,
-  NotificationsAndSupportPage,
-  ProfileAndSecurityPage,
-} from './pages/workspace/BillingAndAccountPages';
+import { CreateStreamPage } from './pages/workspace/CreateStreamPage';
+import { StreamsManagementPage } from './pages/workspace/StreamsManagementPage';
+import { DestinationsPage } from './pages/workspace/DestinationsPage';
+import { CustomRtmpPage } from './pages/workspace/CustomRtmpPage';
+import { StreamKeysVaultPage } from './pages/workspace/StreamKeysVaultPage';
+import { ScenesManagerPage } from './pages/workspace/ScenesManagerPage';
+import { RecordingsPage } from './pages/workspace/RecordingsPage';
+import { MediaFilesPage } from './pages/workspace/MediaFilesPage';
+import { BroadcastArchivePage } from './pages/workspace/BroadcastArchivePage';
+import { SchedulesPage } from './pages/workspace/SchedulesPage';
+import { BroadcastCalendarPage } from './pages/workspace/BroadcastCalendarPage';
+import { UnifiedChatPage } from './pages/workspace/UnifiedChatPage';
+import { KasitAIPage } from './pages/workspace/KasitAIPage';
+import { LiveTranslationPage } from './pages/workspace/LiveTranslationPage';
+import { GuestsManagementPage } from './pages/workspace/GuestsManagementPage';
+import { TeamsManagementPage } from './pages/workspace/TeamsManagementPage';
+import { AnalyticsAndCapacityPage } from './pages/workspace/AnalyticsAndCapacityPage';
+import { SubscriptionPage } from './pages/workspace/SubscriptionPage';
+import { WalletPage } from './pages/workspace/WalletPage';
+import { InvoicesPage } from './pages/workspace/InvoicesPage';
+import { TransactionsPage } from './pages/workspace/TransactionsPage';
+import { NotificationsPage } from './pages/workspace/NotificationsPage';
+import { SupportTicketsPage } from './pages/workspace/SupportTicketsPage';
+import { ProfilePage } from './pages/workspace/ProfilePage';
+import { BroadcastSettingsPage } from './pages/workspace/BroadcastSettingsPage';
+import { SecurityPage } from './pages/workspace/SecurityPage';
+
+// Dedicated RBAC role console standalone pages
 import { AdminPage } from './pages/workspace/AdminPage';
+import { SupportDeskPage } from './pages/workspace/SupportDeskPage';
+import { ModerationConsolePage } from './pages/workspace/ModerationConsolePage';
+import { OrgAndTeamConsolePage } from './pages/workspace/OrgAndTeamConsolePage';
+import { OperatorControlRoomPage } from './pages/workspace/OperatorControlRoomPage';
+import { EditorDeskPage } from './pages/workspace/EditorDeskPage';
+import { ViewerConsolePage } from './pages/workspace/ViewerConsolePage';
+import { RolesDirectoryPage } from './pages/workspace/RolesDirectoryPage';
 
 const AppRouter: React.FC = () => {
   const { route, user } = useApp();
   const cleanPath = route === '/' ? '/' : route.replace(/\/+$/, '');
 
-  // Public & Auth Routes
   if (cleanPath === '/') {
     return (
       <PublicLayout>
@@ -115,14 +134,14 @@ const AppRouter: React.FC = () => {
   if (cleanPath === '/terms') {
     return (
       <PublicLayout>
-        <LegalPage mode="terms" />
+        <TermsPage />
       </PublicLayout>
     );
   }
   if (cleanPath === '/privacy') {
     return (
       <PublicLayout>
-        <LegalPage mode="privacy" />
+        <PrivacyPage />
       </PublicLayout>
     );
   }
@@ -164,14 +183,14 @@ const AppRouter: React.FC = () => {
   if (cleanPath === '/forgot-password') {
     return (
       <PublicLayout>
-        <ForgotResetPasswordPage mode="forgot" />
+        <ForgotPasswordPage />
       </PublicLayout>
     );
   }
   if (cleanPath === '/reset-password') {
     return (
       <PublicLayout>
-        <ForgotResetPasswordPage mode="reset" />
+        <ResetPasswordPage />
       </PublicLayout>
     );
   }
@@ -182,7 +201,13 @@ const AppRouter: React.FC = () => {
       </PublicLayout>
     );
   }
-  if (cleanPath === '/403' || cleanPath === '/404' || cleanPath === '/429' || cleanPath === '/500' || cleanPath === '/maintenance') {
+  if (
+    cleanPath === '/403' ||
+    cleanPath === '/404' ||
+    cleanPath === '/429' ||
+    cleanPath === '/500' ||
+    cleanPath === '/maintenance'
+  ) {
     return (
       <PublicLayout>
         <ErrorStatePage code={cleanPath.slice(1) as '403' | '404' | '429' | '500' | 'maintenance'} />
@@ -190,7 +215,6 @@ const AppRouter: React.FC = () => {
     );
   }
 
-  // Allow direct preview of Browser Web Studio even before login, or full workspace when signed in
   if (cleanPath === '/app/studio' && !user) {
     return (
       <PublicLayout>
@@ -201,7 +225,6 @@ const AppRouter: React.FC = () => {
     );
   }
 
-  // Protected Workspace Routes
   if (cleanPath.startsWith('/app')) {
     if (!user) {
       return (
@@ -211,55 +234,86 @@ const AppRouter: React.FC = () => {
       );
     }
 
+    const guard = (allowed: UserRole[], page: React.ReactNode) =>
+      hasRoleAccess(user.role, allowed) ? page : <ErrorStatePage code="403" />;
+
     let content: React.ReactNode = <DashboardPage />;
     if (cleanPath === '/app/dashboard') content = <DashboardPage />;
     else if (cleanPath === '/app/studio') content = <WebStudioPage />;
     else if (cleanPath === '/app/streams/new') content = <CreateStreamPage />;
     else if (cleanPath === '/app/streams') content = <StreamsManagementPage />;
-    else if (cleanPath === '/app/destinations' || cleanPath === '/app/keys') {
-      content = <DestinationsAndKeysPage />;
-    } else if (cleanPath === '/app/custom-rtmp') {
-      content = <DestinationsAndKeysPage initialCustomOnly />;
-    } else if (cleanPath === '/app/scenes') {
-      content = <ScenesManagerPage />;
-    } else if (cleanPath === '/app/recordings') {
-      content = <RecordingsAndFilesPage tab="recordings" />;
-    } else if (cleanPath === '/app/files') {
-      content = <RecordingsAndFilesPage tab="files" />;
-    } else if (cleanPath === '/app/archive') {
-      content = <RecordingsAndFilesPage tab="archive" />;
-    } else if (cleanPath === '/app/schedules' || cleanPath === '/app/calendar') {
-      content = <SchedulesAndCalendarPage />;
-    } else if (cleanPath === '/app/chat') {
-      content = <UnifiedChatPage />;
-    } else if (cleanPath === '/app/ai') {
-      content = <KasitAIPage />;
-    } else if (cleanPath === '/app/guests') {
-      content = <TeamsAndGuestsPage mode="guests" />;
-    } else if (cleanPath === '/app/teams') {
-      content = <TeamsAndGuestsPage mode="teams" />;
-    } else if (cleanPath === '/app/analytics') {
-      content = <AnalyticsAndCapacityPage />;
-    } else if (cleanPath === '/app/subscription') {
-      content = <BillingWorkspacePage tab="subscription" />;
-    } else if (cleanPath === '/app/wallet') {
-      content = <BillingWorkspacePage tab="wallet" />;
-    } else if (cleanPath === '/app/invoices') {
-      content = <BillingWorkspacePage tab="invoices" />;
-    } else if (cleanPath === '/app/transactions') {
-      content = <BillingWorkspacePage tab="transactions" />;
-    } else if (cleanPath === '/app/notifications') {
-      content = <NotificationsAndSupportPage mode="notifications" />;
-    } else if (cleanPath === '/app/support') {
-      content = <NotificationsAndSupportPage mode="support" />;
-    } else if (cleanPath === '/app/profile') {
-      content = <ProfileAndSecurityPage tab="profile" />;
-    } else if (cleanPath === '/app/settings') {
-      content = <ProfileAndSecurityPage tab="settings" />;
-    } else if (cleanPath === '/app/security') {
-      content = <ProfileAndSecurityPage tab="security" />;
-    } else if (cleanPath === '/app/admin') {
-      content = <AdminPage />;
+    else if (cleanPath === '/app/destinations') content = <DestinationsPage />;
+    else if (cleanPath === '/app/keys') content = <StreamKeysVaultPage />;
+    else if (cleanPath === '/app/custom-rtmp') content = <CustomRtmpPage />;
+    else if (cleanPath === '/app/scenes') content = <ScenesManagerPage />;
+    else if (cleanPath === '/app/recordings') content = <RecordingsPage />;
+    else if (cleanPath === '/app/files') content = <MediaFilesPage />;
+    else if (cleanPath === '/app/archive') content = <BroadcastArchivePage />;
+    else if (cleanPath === '/app/schedules') content = <SchedulesPage />;
+    else if (cleanPath === '/app/calendar') content = <BroadcastCalendarPage />;
+    else if (cleanPath === '/app/chat') content = <UnifiedChatPage />;
+    else if (cleanPath === '/app/live-translate') content = <LiveTranslationPage />;
+    else if (cleanPath === '/app/ai') content = <KasitAIPage />;
+    else if (cleanPath === '/app/guests') content = <GuestsManagementPage />;
+    else if (cleanPath === '/app/teams') content = <TeamsManagementPage />;
+    else if (cleanPath === '/app/analytics') content = <AnalyticsAndCapacityPage />;
+    else if (cleanPath === '/app/subscription') content = <SubscriptionPage />;
+    else if (cleanPath === '/app/wallet') content = <WalletPage />;
+    else if (cleanPath === '/app/invoices') content = <InvoicesPage />;
+    else if (cleanPath === '/app/transactions') content = <TransactionsPage />;
+    else if (cleanPath === '/app/notifications') content = <NotificationsPage />;
+    else if (cleanPath === '/app/support') content = <SupportTicketsPage />;
+    else if (cleanPath === '/app/profile') content = <ProfilePage />;
+    else if (cleanPath === '/app/settings') content = <BroadcastSettingsPage />;
+    else if (cleanPath === '/app/security') content = <SecurityPage />;
+    else if (cleanPath === '/app/admin') {
+      content = guard([UserRole.SuperAdmin, UserRole.Admin], <AdminPage />);
+    } else if (cleanPath === '/app/support-desk') {
+      content = guard([UserRole.SuperAdmin, UserRole.Admin, UserRole.Support], <SupportDeskPage />);
+    } else if (cleanPath === '/app/moderation') {
+      content = guard(
+        [
+          UserRole.SuperAdmin,
+          UserRole.Admin,
+          UserRole.Moderator,
+          UserRole.OrganizationOwner,
+          UserRole.TeamManager,
+        ],
+        <ModerationConsolePage />
+      );
+    } else if (cleanPath === '/app/org-console') {
+      content = guard(
+        [UserRole.SuperAdmin, UserRole.Admin, UserRole.OrganizationOwner, UserRole.TeamManager],
+        <OrgAndTeamConsolePage />
+      );
+    } else if (cleanPath === '/app/operator') {
+      content = guard(
+        [
+          UserRole.SuperAdmin,
+          UserRole.Admin,
+          UserRole.OrganizationOwner,
+          UserRole.TeamManager,
+          UserRole.StreamOperator,
+          UserRole.NormalUser,
+        ],
+        <OperatorControlRoomPage />
+      );
+    } else if (cleanPath === '/app/editor-desk') {
+      content = guard(
+        [
+          UserRole.SuperAdmin,
+          UserRole.Admin,
+          UserRole.OrganizationOwner,
+          UserRole.TeamManager,
+          UserRole.Editor,
+          UserRole.NormalUser,
+        ],
+        <EditorDeskPage />
+      );
+    } else if (cleanPath === '/app/viewer-console') {
+      content = <ViewerConsolePage />;
+    } else if (cleanPath === '/app/roles') {
+      content = <RolesDirectoryPage />;
     } else {
       content = <ErrorStatePage code="404" />;
     }

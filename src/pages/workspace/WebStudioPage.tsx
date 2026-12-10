@@ -1,16 +1,20 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  AlertTriangle,
   Camera,
   CameraOff,
+  Clock,
   Copy,
   Download,
   Image as ImageIcon,
+  Languages,
   Layers,
   Mic,
   MicOff,
   MonitorUp,
-  Play,
   Radio,
+  Save,
+  Sliders,
   Square,
   UserCheck,
   UserPlus,
@@ -18,7 +22,7 @@ import {
   Volume2,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { AspectRatioMode, LiveStreamSession } from '../../types/kasit';
+import { AspectRatioMode, LiveStreamSession, StudioScene } from '../../types/kasit';
 
 interface GuestEntry {
   id: string;
@@ -30,7 +34,17 @@ interface GuestEntry {
 }
 
 export const WebStudioPage: React.FC = () => {
-  const { lang, apiFetch, notify, pinnedChatComment, setPinnedChatComment, user, navigate } = useApp();
+  const {
+    lang,
+    apiFetch,
+    notify,
+    pinnedChatComment,
+    setPinnedChatComment,
+    liveTranslatedCaption,
+    setLiveTranslatedCaption,
+    user,
+    navigate,
+  } = useApp();
 
   // Hardware & Media Streams
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
@@ -58,9 +72,18 @@ export const WebStudioPage: React.FC = () => {
   );
   const [showTicker, setShowTicker] = useState(false);
   const [showWatermark, setShowWatermark] = useState(true);
+  const [showLiveCaptionOverlay, setShowLiveCaptionOverlay] = useState(true);
   const [promoBanner, setPromoBanner] = useState('');
   const [logoDataUrl, setLogoDataUrl] = useState<string | null>(null);
   const [resolutionLabel, setResolutionLabel] = useState<'720p' | '1080p'>('720p');
+
+  // Powerups: Failover Slate, Canvas Countdown Overlay, Speech Clarity, Saved Scenes
+  const [failoverActive, setFailoverActive] = useState(false);
+  const [countdownSecondsLeft, setCountdownSecondsLeft] = useState<number>(0);
+  const [countdownActive, setCountdownActive] = useState(false);
+  const [speechClarity, setSpeechClarity] = useState(true);
+  const [savedScenes, setSavedScenes] = useState<StudioScene[]>([]);
+  const [newSceneName, setNewSceneName] = useState('');
 
   // Broadcast & Recording State
   const [streams, setStreams] = useState<LiveStreamSession[]>([]);
@@ -91,15 +114,18 @@ export const WebStudioPage: React.FC = () => {
   const loadStudioMeta = useCallback(async () => {
     if (!user) return;
     try {
-      const [sRes, gRes] = await Promise.all([
+      const [sRes, gRes, scRes] = await Promise.all([
         apiFetch<{ streams: LiveStreamSession[] }>('/api/v1/streams'),
         apiFetch<{ guests: GuestEntry[] }>('/api/v1/studio/guests'),
+        apiFetch<{ scenes: StudioScene[] }>('/api/v1/studio/scenes'),
       ]);
       setStreams(sRes.streams || []);
       if (sRes.streams?.length && !selectedStreamId) {
         setSelectedStreamId(sRes.streams[0].id);
+        setFailoverActive(Boolean(sRes.streams[0].isFailoverActive));
       }
       setGuests(gRes.guests || []);
+      setSavedScenes(scRes.scenes || []);
     } catch {
       // Unauthenticated preview mode still works locally
     }
@@ -124,6 +150,18 @@ export const WebStudioPage: React.FC = () => {
     const id = setInterval(() => setLiveSeconds((s) => s + 1), 1000);
     return () => clearInterval(id);
   }, [isLive]);
+
+  // Countdown overlay timer
+  useEffect(() => {
+    if (!countdownActive || countdownSecondsLeft <= 0) {
+      if (countdownActive && countdownSecondsLeft <= 0) setCountdownActive(false);
+      return;
+    }
+    const id = setInterval(() => {
+      setCountdownSecondsLeft((s) => Math.max(0, s - 1));
+    }, 1000);
+    return () => clearInterval(id);
+  }, [countdownActive, countdownSecondsLeft]);
 
   const requestCameraAndMic = async () => {
     try {
@@ -154,12 +192,20 @@ export const WebStudioPage: React.FC = () => {
       const ctx = new AudioCtx();
       audioCtxRef.current = ctx;
       const source = ctx.createMediaStreamSource(stream);
+      const highpass = ctx.createBiquadFilter();
+      highpass.type = 'highpass';
+      highpass.frequency.value = speechClarity ? 90 : 10;
+      const compressor = ctx.createDynamicsCompressor();
+      compressor.threshold.value = speechClarity ? -24 : 0;
+      compressor.ratio.value = speechClarity ? 4 : 1;
       const gainNode = ctx.createGain();
       gainNode.gain.value = micMuted ? 0 : micGain;
       gainNodeRef.current = gainNode;
       const analyser = ctx.createAnalyser();
       analyser.fftSize = 256;
-      source.connect(gainNode);
+      source.connect(highpass);
+      highpass.connect(compressor);
+      compressor.connect(gainNode);
       gainNode.connect(analyser);
 
       const dataArr = new Uint8Array(analyser.frequencyBinCount);
@@ -385,6 +431,23 @@ export const WebStudioPage: React.FC = () => {
         ctx.fillText(lowerThirdSub.slice(0, 50), 46, ltY + 49);
       }
 
+      // Live Speech-to-Speech Translated Subtitle Overlay
+      if (showLiveCaptionOverlay && liveTranslatedCaption?.text.trim()) {
+        const capText = liveTranslatedCaption.text.trim().slice(-110);
+        const capY = showTicker ? h - 86 : h - 54;
+        const capW = Math.min(w - 96, 860);
+        const capX = (w - capW) / 2;
+        ctx.fillStyle = 'rgba(11, 18, 32, 0.90)';
+        ctx.fillRect(capX, capY, capW, 40);
+        ctx.strokeStyle = 'rgba(34, 198, 163, 0.7)';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(capX, capY, capW, 40);
+        ctx.fillStyle = '#EEF4FF';
+        ctx.font = '600 16px Vazirmatn, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(capText, w / 2, capY + 25);
+      }
+
       // Scrolling Ticker
       if (showTicker && tickerText.trim()) {
         ctx.fillStyle = '#0B1220';
@@ -396,6 +459,47 @@ export const WebStudioPage: React.FC = () => {
         ctx.fillText(tickerText, w - tickerOffsetRef.current, h - 11);
       }
 
+      // Live Countdown Overlay (Top-Right)
+      if (countdownActive && countdownSecondsLeft > 0) {
+        const mins = String(Math.floor(countdownSecondsLeft / 60)).padStart(2, '0');
+        const secs = String(countdownSecondsLeft % 60).padStart(2, '0');
+        ctx.fillStyle = 'rgba(11, 18, 32, 0.86)';
+        ctx.fillRect(w - 190, 24, 166, 48);
+        ctx.strokeStyle = '#38BDF8';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(w - 190, 24, 166, 48);
+        ctx.fillStyle = '#38BDF8';
+        ctx.font = '700 22px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(`${mins}:${secs}`, w - 107, 56);
+      }
+
+      // Failover Standby Slate Overlay
+      if (failoverActive) {
+        ctx.fillStyle = 'rgba(11, 18, 32, 0.96)';
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = '#F59E0B';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(24, 24, w - 48, h - 48);
+        ctx.fillStyle = '#F59E0B';
+        ctx.font = '700 26px Vazirmatn, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(
+          lang === 'fa' ? 'حالت اسلاید اضطراری فعال است (Standby Slate)' : 'FAILOVER STANDBY SLATE ACTIVE',
+          w / 2,
+          h / 2 - 14
+        );
+        ctx.fillStyle = '#CBD5E1';
+        ctx.font = '500 17px Vazirmatn, sans-serif';
+        ctx.fillText(
+          lang === 'fa'
+            ? 'ارتباط اصلی در حال بازیابی است — پخش تا لحظاتی دیگر ادامه می‌یابد'
+            : 'Recovering primary uplink — broadcast resumes shortly',
+          w / 2,
+          h / 2 + 24
+        );
+      }
+
       rafId = requestAnimationFrame(renderFrame);
     };
 
@@ -404,14 +508,19 @@ export const WebStudioPage: React.FC = () => {
   }, [
     aspectRatio,
     camActive,
+    countdownActive,
+    countdownSecondsLeft,
+    failoverActive,
     lang,
     layout,
+    liveTranslatedCaption,
     logoDataUrl,
     lowerThirdSub,
     lowerThirdTitle,
     pinnedChatComment,
     promoBanner,
     screenActive,
+    showLiveCaptionOverlay,
     showLowerThird,
     showTicker,
     showWatermark,
@@ -511,6 +620,67 @@ export const WebStudioPage: React.FC = () => {
     }
   };
 
+  const toggleFailoverSlate = async () => {
+    const next = !failoverActive;
+    setFailoverActive(next);
+    if (user && selectedStreamId) {
+      try {
+        await apiFetch(`/api/v1/streams/${selectedStreamId}/failover`, {
+          method: 'POST',
+          body: JSON.stringify({ active: next }),
+        });
+      } catch {
+        // local slate preview still toggles
+      }
+    }
+    notify(
+      next
+        ? lang === 'fa'
+          ? 'اسلاید اضطراری (Failover Slate) فعال شد.'
+          : 'Failover Standby Slate enabled.'
+        : lang === 'fa'
+        ? 'اسلاید اضطراری غیرفعال شد.'
+        : 'Failover Standby Slate cleared.',
+      next ? 'warning' : 'info'
+    );
+  };
+
+  const saveCurrentScene = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user || !newSceneName.trim()) return;
+    try {
+      const res = await apiFetch<{ scene: StudioScene }>('/api/v1/studio/scenes', {
+        method: 'POST',
+        body: JSON.stringify({
+          name: newSceneName,
+          layout,
+          aspectRatio,
+          lowerThirdTitle,
+          lowerThirdSubtitle: lowerThirdSub,
+          tickerText,
+          showWatermark,
+          virtualBgMode: virtualBg,
+        }),
+      });
+      setSavedScenes((prev) => [...prev, res.scene]);
+      setNewSceneName('');
+      notify(lang === 'fa' ? 'پریست صحنه در استودیو ذخیره شد.' : 'Studio scene saved.', 'success');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Error', 'error');
+    }
+  };
+
+  const applySavedScene = (sc: StudioScene) => {
+    setLayout(sc.layout);
+    setAspectRatio(sc.aspectRatio);
+    setLowerThirdTitle(sc.lowerThirdTitle);
+    setLowerThirdSub(sc.lowerThirdSubtitle);
+    setTickerText(sc.tickerText);
+    setShowWatermark(sc.showWatermark);
+    setVirtualBg(sc.virtualBgMode);
+    notify(lang === 'fa' ? `صحنه «${sc.name}» اعمال شد.` : `Scene "${sc.name}" applied.`, 'info');
+  };
+
   const videoDevices = devices.filter((d) => d.kind === 'videoinput');
   const audioDevices = devices.filter((d) => d.kind === 'audioinput');
 
@@ -584,6 +754,17 @@ export const WebStudioPage: React.FC = () => {
               LIVE · {String(Math.floor(liveSeconds / 60)).padStart(2, '0')}:
               {String(liveSeconds % 60).padStart(2, '0')}
             </span>
+          )}
+
+          {user && (
+            <button
+              type="button"
+              onClick={() => navigate('/app/live-translate')}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-300 dark:border-[#23334E] text-xs font-medium hover:border-[#22C6A3]"
+            >
+              <Languages className="w-3.5 h-3.5 text-[#22C6A3]" />
+              <span>{lang === 'fa' ? 'مترجم صوتی زنده' : 'Live Translation'}</span>
+            </button>
           )}
 
           {!isRecordingLocal ? (
@@ -702,6 +883,32 @@ export const WebStudioPage: React.FC = () => {
                 <MonitorUp className="w-4 h-4" />
                 <span>{screenActive ? (lang === 'fa' ? 'توقف اشتراک صفحه' : 'Stop Screen') : (lang === 'fa' ? 'اشتراک صفحه / پنجره' : 'Share Screen')}</span>
               </button>
+
+              <button
+                type="button"
+                onClick={() => setSpeechClarity((v) => !v)}
+                className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-medium ${
+                  speechClarity
+                    ? 'border-[#22C6A3] bg-[#22C6A3]/10 text-[#0D9488] dark:text-[#22C6A3]'
+                    : 'border-slate-300 dark:border-[#23334E]'
+                }`}
+              >
+                <Sliders className="w-3.5 h-3.5" />
+                <span>{lang === 'fa' ? 'فیلتر وضوح صدا' : 'Voice Gate'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={toggleFailoverSlate}
+                className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-semibold ${
+                  failoverActive
+                    ? 'border-amber-500 bg-amber-500/20 text-amber-500'
+                    : 'border-slate-300 dark:border-[#23334E] text-slate-600 dark:text-slate-300'
+                }`}
+              >
+                <AlertTriangle className="w-3.5 h-3.5" />
+                <span>{lang === 'fa' ? 'اسلاید اضطراری' : 'Failover Slate'}</span>
+              </button>
             </div>
 
             {/* Real Audio Level Meter */}
@@ -810,6 +1017,74 @@ export const WebStudioPage: React.FC = () => {
                 </button>
               ))}
             </div>
+
+            {/* Countdown Timer & Saved Scene Presets */}
+            <div className="pt-2 border-t border-slate-200 dark:border-[#23334E] space-y-2">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-semibold flex items-center gap-1.5">
+                  <Clock className="w-3.5 h-3.5 text-[#38BDF8]" />
+                  <span>{lang === 'fa' ? 'شمارش معکوس روی تصویر' : 'Stream Countdown Overlay'}</span>
+                </span>
+                {countdownActive && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCountdownActive(false);
+                      setCountdownSecondsLeft(0);
+                    }}
+                    className="text-[#EF4444] font-semibold"
+                  >
+                    {lang === 'fa' ? 'توقف' : 'Clear'}
+                  </button>
+                )}
+              </div>
+              <div className="flex gap-1.5 text-xs">
+                {[60, 300, 600].map((sec) => (
+                  <button
+                    key={sec}
+                    type="button"
+                    onClick={() => {
+                      setCountdownSecondsLeft(sec);
+                      setCountdownActive(true);
+                    }}
+                    className="flex-1 py-1.5 rounded-lg border border-slate-200 dark:border-[#23334E] font-mono hover:border-[#38BDF8]"
+                  >
+                    {sec / 60}m
+                  </button>
+                ))}
+              </div>
+              {user && (
+                <form onSubmit={saveCurrentScene} className="flex gap-1.5 pt-1">
+                  <input
+                    type="text"
+                    value={newSceneName}
+                    onChange={(e) => setNewSceneName(e.target.value)}
+                    placeholder={lang === 'fa' ? 'ذخیره صحنه فعلی...' : 'Save scene preset...'}
+                    className="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-[#23334E] bg-[#F8FAFC] dark:bg-[#0B1220] text-xs"
+                  />
+                  <button
+                    type="submit"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#0D9488] dark:bg-[#22C6A3] text-white dark:text-[#06211B] text-xs font-semibold"
+                  >
+                    <Save className="w-3.5 h-3.5" />
+                  </button>
+                </form>
+              )}
+              {savedScenes.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {savedScenes.map((sc) => (
+                    <button
+                      key={sc.id}
+                      type="button"
+                      onClick={() => applySavedScene(sc)}
+                      className="px-2.5 py-1 rounded-md border border-slate-200 dark:border-[#23334E] text-[11px] font-medium hover:border-[#22C6A3]"
+                    >
+                      {sc.name}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
 
           {/* Overlays: Lower-Third, Banner, Ticker, Logo */}
@@ -872,6 +1147,15 @@ export const WebStudioPage: React.FC = () => {
                 />
                 <span>{lang === 'fa' ? 'واترمارک' : 'Watermark'}</span>
               </label>
+              <label className="flex items-center gap-1.5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={showLiveCaptionOverlay}
+                  onChange={(e) => setShowLiveCaptionOverlay(e.target.checked)}
+                  className="accent-[#22C6A3]"
+                />
+                <span>{lang === 'fa' ? 'زیرنویس ترجمه زنده' : 'Live Translation Captions'}</span>
+              </label>
             </div>
 
             <label className="flex items-center gap-2 px-3 py-2 rounded-lg border border-dashed border-slate-300 dark:border-[#23334E] text-xs cursor-pointer hover:border-[#22C6A3]">
@@ -888,6 +1172,21 @@ export const WebStudioPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setPinnedChatComment(null)}
+                  className="text-[#EF4444] shrink-0"
+                >
+                  ×
+                </button>
+              </div>
+            )}
+
+            {liveTranslatedCaption && (
+              <div className="p-2.5 rounded-lg border border-[#22C6A3]/40 bg-[#22C6A3]/10 text-xs flex items-center justify-between gap-2">
+                <span className="truncate">
+                  {lang === 'fa' ? 'زیرنویس ترجمه:' : 'Live Translation:'} {liveTranslatedCaption.text}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setLiveTranslatedCaption(null)}
                   className="text-[#EF4444] shrink-0"
                 >
                   ×

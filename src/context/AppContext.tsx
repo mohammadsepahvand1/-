@@ -5,6 +5,7 @@ import {
   LanguageCode,
   ThemeMode,
   UserAccount,
+  WhiteLabelConfig,
 } from '../types/kasit';
 
 interface ToastMessage {
@@ -36,6 +37,10 @@ interface AppContextValue {
   lastWsEvent: { event: string; payload: unknown; ts: string } | null;
   pinnedChatComment: { senderName: string; message: string; platformSlug: string } | null;
   setPinnedChatComment: (c: { senderName: string; message: string; platformSlug: string } | null) => void;
+  liveTranslatedCaption: { text: string; targetLang: string; updatedAt: number } | null;
+  setLiveTranslatedCaption: (c: { text: string; targetLang: string; updatedAt: number } | null) => void;
+  branding: WhiteLabelConfig;
+  refreshBranding: () => Promise<void>;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -57,8 +62,48 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     message: string;
     platformSlug: string;
   } | null>(null);
+  const [liveTranslatedCaption, setLiveTranslatedCaption] = useState<{
+    text: string;
+    targetLang: string;
+    updatedAt: number;
+  } | null>(null);
+  const [branding, setBranding] = useState<WhiteLabelConfig>({
+    enabled: false,
+    brandNameFa: 'کاسیت استریم',
+    brandNameEn: 'Kasit Stream',
+    customDomain: '',
+    supportEmail: 'support@kasit.ir',
+    primaryColor: '#22C6A3',
+    hidePoweredBy: false,
+  });
 
   const wsRef = useRef<WebSocket | null>(null);
+
+  const refreshBranding = useCallback(async () => {
+    try {
+      const res = await fetch('/api/v1/branding');
+      if (res.ok) {
+        const data = await res.json();
+        if (data?.whiteLabel) {
+          setBranding(data.whiteLabel);
+        }
+      }
+    } catch {
+      // keep defaults
+    }
+  }, []);
+
+  useEffect(() => {
+    refreshBranding();
+  }, [refreshBranding]);
+
+  useEffect(() => {
+    if (branding.enabled) {
+      document.title = lang === 'en' ? branding.brandNameEn : branding.brandNameFa;
+    } else {
+      document.title = lang === 'en' ? 'Kasit Stream — Multistream Platform' : 'کاسیت استریم | پلتفرم پخش زنده هم‌زمان';
+    }
+  }, [branding, lang]);
 
   useEffect(() => {
     const html = document.documentElement;
@@ -236,6 +281,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         lastWsEvent,
         pinnedChatComment,
         setPinnedChatComment,
+        liveTranslatedCaption,
+        setLiveTranslatedCaption,
+        branding,
+        refreshBranding,
       }}
     >
       {children}

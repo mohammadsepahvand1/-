@@ -5,9 +5,12 @@ import { CurrencyDisplay, LanguageCode } from '../types/kasit';
 import { PWAInstallButton } from './PWAInstall';
 
 export const PublicLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { lang, setLang, t, theme, toggleTheme, currency, setCurrency, route, navigate, user } =
+  const { lang, setLang, t, theme, toggleTheme, currency, setCurrency, route, navigate, user, branding } =
     useApp();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const displayBrandFa = branding.enabled && branding.brandNameFa ? branding.brandNameFa : t.brandName;
+  const displayBrandEn = branding.enabled && branding.brandNameEn ? branding.brandNameEn : t.brandEn;
+  const displayBrand = lang === 'en' ? displayBrandEn : displayBrandFa;
 
   const navItems = [
     { path: '/features', label: t.nav.features },
@@ -33,7 +36,7 @@ export const PublicLayout: React.FC<{ children: React.ReactNode }> = ({ children
             onClick={() => handleLink('/')}
             className="text-lg font-bold tracking-tight text-slate-900 dark:text-[#EEF4FF] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#22C6A3]"
           >
-            {t.brandName}
+            {displayBrand}
           </button>
 
           {/* Zone 2: 5 concise single-line text links */}
@@ -132,10 +135,10 @@ export const PublicLayout: React.FC<{ children: React.ReactNode }> = ({ children
           <div className="grid grid-cols-1 md:grid-cols-4 gap-10">
             <div className="space-y-3">
               <div className="text-base font-bold text-slate-900 dark:text-[#EEF4FF]">
-                {t.brandName} · {t.brandEn}
+                {displayBrandFa} · {displayBrandEn}
               </div>
               <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                {t.slogan}. {t.developer} — v1.0.0
+                {t.slogan}. {branding.hidePoweredBy ? displayBrandEn : t.developer} — v1.0.0
               </p>
               <div className="pt-2 flex flex-wrap items-center gap-2">
                 <div className="inline-flex items-center rounded-lg border border-slate-200 dark:border-[#23334E] p-0.5 bg-slate-50 dark:bg-[#0B1220]">
@@ -275,7 +278,9 @@ export const PublicLayout: React.FC<{ children: React.ReactNode }> = ({ children
           </div>
 
           <div className="mt-10 pt-6 border-t border-slate-200 dark:border-[#23334E] flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500 dark:text-slate-400">
-            <span>© 2026 Kasit AI — Kasit Stream (v1.0.0)</span>
+            <span>
+              © 2026 {branding.hidePoweredBy ? displayBrandEn : `Kasit AI — ${displayBrandEn}`} (v1.0.0)
+            </span>
             <div className="flex items-center gap-4">
               <button type="button" onClick={() => navigate('/403')} className="hover:underline">403</button>
               <button type="button" onClick={() => navigate('/404')} className="hover:underline">404</button>

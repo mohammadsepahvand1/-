@@ -57,6 +57,15 @@
     text-wrap: balance;
   }
 
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #CBD5E1 transparent;
+  }
+
+  .dark * {
+    scrollbar-color: #23334E transparent;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
       animation-duration: 0.01ms !important;
